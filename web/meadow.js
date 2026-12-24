@@ -8,8 +8,8 @@ const { Fn, attribute, cameraPosition, clamp, color, cos, dot, exp, float, floor
 /** the day, the evening and the night of the meadow: sky, haze and sun together */
 export const LOOKS = {
   studio: { name: 'Day', top: '#2a6cc4', hor: '#c3def2', gnd: '#6d7f45', cloud: '#ffffff', cloudK: 0.75, glow: 0.35, key: 0xfff0d4, keyI: 3.5, sky: 0xbdd6f2, skyG: 0x8a9a58, hemiI: 1.75, fill: 0xc4d4f0, fillI: 0.25, rim: 0xfff4e6, rimI: 0.35, pos: [190, 165, 120], exp: 1 },
-  dusk: { name: 'Golden hour', top: '#5f8cc6', hor: '#f8d9b8', gnd: '#77703f', cloud: '#ffd9b4', cloudK: 0.7, glow: 0.7, key: 0xffcf9c, keyI: 3.5, sky: 0xb4c2e2, skyG: 0x8a9358, hemiI: 1.6, fill: 0xa8b0d8, fillI: 0.25, rim: 0xffc9a0, rimI: 0.5, pos: [-230, 82, -120], exp: 1 },
-  night: { name: 'Night', top: '#070d20', hor: '#2c3f63', gnd: '#1f2a2a', cloud: '#415378', cloudK: 0.4, glow: 0.25, key: 0x9db7ff, keyI: 1.1, sky: 0x4a6092, skyG: 0x1a2420, hemiI: 0.6, fill: 0x5a70b8, fillI: 0.2, rim: 0xbcd0ff, rimI: 0.5, pos: [-150, 190, -110], exp: 1.15 },
+  dusk: { name: 'Golden hour', top: '#4f82c8', hor: '#fad2ae', gnd: '#77703f', cloud: '#ffd9b4', cloudK: 0.7, glow: 0.7, key: 0xffcf9c, keyI: 3.5, sky: 0xb4c2e2, skyG: 0x8a9358, hemiI: 1.6, fill: 0xa8b0d8, fillI: 0.25, rim: 0xffc9a0, rimI: 0.5, pos: [-230, 82, -120], exp: 1 },
+  night: { name: 'Night', top: '#0d1a3c', hor: '#48618f', gnd: '#1f2a2a', cloud: '#6b7fae', cloudK: 0.5, glow: 0.3, key: 0xb4c8ff, keyI: 2.6, sky: 0x6f8ac6, skyG: 0x2a3a3a, hemiI: 1.25, fill: 0x7a90d0, fillI: 0.35, rim: 0xcfdcff, rimI: 0.7, pos: [170, 190, 130], exp: 1.2 },
 };
 const step3 = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 /** the land's height, flat where the plant stands: the same sum of slow waves here and in the shader */
@@ -88,8 +88,8 @@ export function createMeadow({ scene, env, ENV, phone = false }) {
     const m = new THREE.MeshStandardNodeMaterial({ roughness: 0.75, metalness: 0, side: THREE.DoubleSide }), vC = TSL.varyingProperty('vec3', 'mfC'); m.name = 'meadow-flowers';
     m.positionNode = Fn(() => {
       const io = attribute('iO', 'vec4'), root = io.xy.add(floor(centreOf(size).sub(io.xy).div(size).add(0.5)).mul(size)).toVar(), kind = mx_noise_float(root.mul(0.05).add(31.7)).toVar();
-      const drift = smoothstep(0.02, 0.3, mx_noise_float(root.mul(0.09).add(4.2)).add(io.z.mul(0.34)).sub(0.14)), out = smoothstep(1, 2.2, length(root).div(U.reach)), keep = holdOf(root, size).mul(drift).mul(out).toVar();
-      const gust = sin(dot(root, vec2(0.21, 0.13)).sub(time.mul(1.15)).add(sin(dot(root, vec2(-0.05, 0.08))).mul(1.7))).mul(0.5).add(0.5), off = length(root.sub(U.eye)), r = io.z.mul(0.014).add(0.022).mul(clamp(off.div(11), 1, 3.2)).mul(keep), h = io.w.mul(0.16).add(0.3).mul(keep);
+      const drift = smoothstep(0.02, 0.3, mx_noise_float(root.mul(0.09).add(4.2)).add(io.z.mul(0.34)).sub(0.14)), out = smoothstep(0.55, 1.3, length(root).div(U.reach)), keep = holdOf(root, size).mul(drift).mul(out).toVar();
+      const gust = sin(dot(root, vec2(0.21, 0.13)).sub(time.mul(1.15)).add(sin(dot(root, vec2(-0.05, 0.08))).mul(1.7))).mul(0.5).add(0.5), off = length(root.sub(U.eye)), r = io.z.mul(0.014).add(0.022).mul(clamp(off.div(13), 1, 2.6)).mul(keep), h = io.w.mul(0.16).add(0.3).mul(keep);
       vC.assign(mix(mix(color('#f4f1e6'), color('#f0d264'), smoothstep(0.05, 0.12, kind)), color('#b79ad6'), smoothstep(0.2, 0.28, kind.negate())).mul(mix(float(0.78), float(1), length(positionGeometry.xz))));
       return vec3(root.x.add(positionGeometry.x.mul(r)).add(gust.mul(0.05)), heightN(root).add(h).add(positionGeometry.y.mul(r)).sub(dot(positionGeometry.xz, U.eye.sub(root).div(off.add(0.1))).mul(r).mul(0.85)), root.y.add(positionGeometry.z.mul(r)).add(gust.mul(0.03)));
     })();
