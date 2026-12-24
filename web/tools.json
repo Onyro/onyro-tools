@@ -28,9 +28,7 @@
   "line": "A braided trunk opening into a lacy crown, or tendrils, seaweed and a pearl flame",
   "url": "/play.html?play=component-coral-tree-bundle",
   "picture": "/pictures/coral-tree.webp",
-  "module": "/sdk/src/recipes/coral/index.js",
-  "export": "CORAL_ELEMENTS",
-  "element": "component-coral-tree-bundle"
+  "module": "/sdk/src/recipes/components/lbundle.js"
  },
  {
   "id": "weeping-tendril-willow",

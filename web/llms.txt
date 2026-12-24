@@ -35,7 +35,7 @@ Every tool below that names an export answers the same way:
 
 - tideglass: Tideglass. A branching reef of fluted anemones, petal sails and curling filaments. `web/sdk/src/recipes/hybrid/index.js`, `HYBRID_ELEMENTS['component-hybrid-tree-tideglass']`
 - reef-maker: Reef maker. Grows anything that lives on the seabed, or a cross of two. `web/sdk/src/recipes/living/index.js`, `LIVING_ELEMENTS['component-reef-maker']`
-- coral-tree: Coral tree. A braided trunk opening into a lacy crown, or tendrils, seaweed and a pearl flame. `web/sdk/src/recipes/coral/index.js`, `CORAL_ELEMENTS['component-coral-tree-bundle']`
+- coral-tree: Coral tree. A braided trunk opening into a lacy crown, or tendrils, seaweed and a pearl flame. `web/sdk/src/recipes/components/lbundle.js`, see The coral tree below
 - weeping-tendril-willow: Weeping tendril willow. A willow whose curtains are long sea-green tendrils with coral beads. `web/sdk/src/recipes/hybrid/index.js`, `HYBRID_ELEMENTS['component-hybrid-tree-weeping-tendril-willow']`
 - coral-tipped-spire: Coral-tipped spire. A tall spire in a peach fur of cilia, a glowing bulb at every tip. `web/sdk/src/recipes/hybrid/index.js`, `HYBRID_ELEMENTS['component-hybrid-tree-coral-tipped-spire']`
 - beaded-fan: Beaded fan. A flat ivory sea fan strung with pearls. `web/sdk/src/recipes/hybrid/index.js`, `HYBRID_ELEMENTS['component-hybrid-tree-beaded-fan']`
@@ -62,6 +62,21 @@ Every tool below that names an export answers the same way:
 - plants: All plants. 665 trees, shrubs, flowers, grasses and ferns. `web/sdk/src/recipes/botany/index.js`
 
 `web/tools.json` has the same list as data. `web/variations.json` lists Anthony's saved variations: each one's `library/component/<id>/asset.json` has `playground.from` (the element), `playground.preset` and `playground.knobs`.
+
+## The coral tree
+
+Pure JavaScript, no three.js: it gives you the meshes and you choose the material.
+
+    import { bundleMeshes, LBUNDLE_DEFAULTS, LBUNDLE_PRESETS } from './onyro/sdk/src/recipes/components/lbundle.js';
+
+    const M = bundleMeshes({ ...LBUNDLE_DEFAULTS, ...LBUNDLE_PRESETS['tendrils'].knobs, seed: 12 });
+    for (const m of [M.field, M.tubes, M.canopy]) if (m?.idx.length) {
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.BufferAttribute(m.pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(m.nrm, 3)); g.setIndex(new THREE.BufferAttribute(m.idx, 1));
+      scene.add(new THREE.Mesh(g, material));
+    }
+
+A tree takes from under a second to several: build it in a Worker, as `web/sdk/src/recipes/coral/bundle-worker.js` does. The playground also adds the lace cards of the crown there.
 
 ## Plants
 
