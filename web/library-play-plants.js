@@ -3,7 +3,7 @@ import * as THREE from 'three/webgpu';
 import * as TSL from 'three/tsl';
 import { plantSections, panelRows, fromPanel, asPlaced } from '/sdk/src/recipes/plant-panel.js';
 import { classify, isPlantRow } from '/sdk/src/recipes/plant-catalog.js';
-import { ENV } from './library-play-shell.js';
+import { ENV } from './library-play-shell.js'; import { createMeadow, meadowLooks } from './meadow.js';
 import { sectionStage, sectionDesk, madeSub, warmSub } from './library-play-section.js';
 import { stagePanel, stageEdits, fpsMeter, trisOf } from './library-play-panel.js';
 import { mountGallery } from './library-play-plants-gallery.js';
@@ -15,7 +15,10 @@ const lowerFirst = (s) => (s ? s.charAt(0).toLowerCase() + s.slice(1) : s), J = 
 
 export async function openPlants({ Q = new URLSearchParams(location.search), A = null, item = null, id = null } = {}) {
   const TR = trialTrees(Q);
-  const stage = await sectionStage({ id: 'lpplants', label: 'The plant', busy: 'Growing', failed: 'This did not grow.', radius: 400, far: 1200 }); if (!stage) return null; stage.say('making'); const { renderer, scene, camera, controls, fly, woke, snapshot } = stage;
+  meadowLooks(ENV);
+  const stage = await sectionStage({ id: 'lpplants', label: 'The plant', busy: 'Growing', failed: 'This did not grow.', radius: 400, far: 5200 }); if (!stage) return null; stage.say('making'); const { renderer, scene, camera, controls, fly, woke, snapshot } = stage;
+
+  const meadow = createMeadow({ scene, env: stage.env, ENV, phone: Math.min(innerWidth, innerHeight) < 600 });
 
   const gal = (await json('presets/plants-gallery.json')) ?? { types: [], places: [], seasons: [], heights: [], entries: [] }, knobTab = (await json('presets/plants-knobs.json'))?.recipes ?? {};
   const famOf = (recipe) => (/^botany/.test(recipe) ? 'botany' : /^gap-/.test(recipe) ? 'gaps' : /^component-/.test(recipe) ? 'components' : /-element$/.test(recipe) ? recipe.replace('-element', '') : 'organic');
@@ -38,7 +41,7 @@ export async function openPlants({ Q = new URLSearchParams(location.search), A =
     const sub = await madeSub(THREE, h, { r, height }); if (size) { const k = height / Math.max(0.01, size[1]), R = Math.max(r * Math.min(k, 3), height * 0.12); sub.box = { min: [-R, 0, -R], max: [R, height, R] }; }   /* framed by its own size: an instanced crown's bounds say nothing */
     stats.warmMs = await warmSub(stage, sub, 'plants stage'); stats.buildMs = Math.round(performance.now() - t0); stats.builds++; return sub;
   }
-  const hero = ({ glide = false } = {}) => stage.hero(D.cur?.box ?? { min: [-3, 0, -3], max: [3, 6, 3] }, { glide, least: 0.12, shadow: 1.5, tight: true }), fit = () => hero();
+  const hero = ({ glide = false } = {}) => (meadow.fit(D.cur?.box), stage).hero(D.cur?.box ?? { min: [-3, 0, -3], max: [3, 6, 3] }, { glide, least: 0.12, shadow: 1.5, tight: true }), fit = () => hero();
 
   // ---- the panel
   let S = null, pg = null, info = null, gallery = null; const meter = fpsMeter(), knobsOf = () => (S.full?.object ? {} : knobTab[S.recipe] ?? {});   /* a pot, a climber on a wall, a laid hedge is made whole by its own maker: only its roll changes */
@@ -66,7 +69,7 @@ export async function openPlants({ Q = new URLSearchParams(location.search), A =
   gallery = mountGallery({ data: { ...gal, entries }, current: startId, type: gtype, onPick: (e) => { woke(); pick(e); }, open: Q.get('gallery') === '0' || (startId && Q.get('gallery') !== '1') ? false : null });
   stage.strip(gallery.tab); TR?.mount(stage.stripEl);
   /* the loop first: the first plant is drawn under the veil, so it lifts on a picture and not on an empty canvas */
-  stage.loop((t, dt) => { meter.tick(); if (D.holding) return false; MK?.tick(t, dt); D.cur?.update?.(t, dt); });
+  stage.loop((t, dt) => { meter.tick(); meadow.tick(camera, fly.mode !== 'orbit'); if (D.holding) return false; MK?.tick(t, dt); D.cur?.update?.(t, dt); });
   await pick(byId(startId) ?? firstOf(gtype ?? gallery.filter.type), { first: true, K: byId(startId) && item?.playground?.knobs ? item.playground.knobs : null });
 
   /** what the shared Save needs: a variation of the preset it opened (it joins Add, the brush, Paint and the carpets with it), a plain name, words, the picture */

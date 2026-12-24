@@ -8,7 +8,7 @@ html body.play :is(.pg, #lpbar, #lpview, .lpcol) { background: var(--glass2); bo
 html body.play .pg { left: 16px; top: 68px; bottom: auto; width: var(--lp-pan); max-height: calc(100vh - 84px); max-height: calc(100dvh - 84px); padding: 0; overflow: hidden; display: flex; flex-direction: column; }
 html body.play .pg-scroll { padding: 18px 18px 14px; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; } html body.play .pg-scroll::-webkit-scrollbar { display: none; }
 html body.play .pg-head { margin: 0 0 14px; min-height: 28px; } html body.play .pg-head h2 { font-size: 17px; font-weight: 500; letter-spacing: -.012em; }
-html body.play :is(.pg-fps, .pg-tris, .pg-foldall, .rz-seed, .lpsurf) { display: none !important; }
+html body.play :is(.pg-fps, .pg-tris, .pg-foldall, .rz-seed, .lpsurf, .lpgridbtn:not(.lpown), .bld-full) { display: none !important; }
 html body.play .pg-words { margin: -8px 0 14px; font-size: 13px; line-height: 1.5; }
 html body.play .rz { flex-wrap: nowrap; gap: 8px; margin: 0 0 14px; }
 html body.play .rz .rz-go { flex: 1; justify-content: center; height: 36px; border: 0; border-radius: 11px; background: #f2efe9; color: #17181b; font-size: 13px; font-weight: 600; } html body.play .rz .rz-go:hover { background: #fff; }
@@ -42,26 +42,23 @@ html body.play .rx-mix { display: grid; grid-template-columns: 112px 1fr 40px; g
 /* keep, undo */
 html body.play #lpbar { left: auto; right: 16px; top: 16px; max-width: none; flex-wrap: nowrap; padding: 5px; gap: 2px; border-radius: 99px; } html body.play #lpbar :is(.home, .ttl, [data-do=more], [data-do=reset]:disabled) { display: none; }
 html body.play #lpbar .ui-btn { height: 30px; border-radius: 99px; } html body.play #lpbar .ui-btn.is-icon { width: 32px; } html body.play #lpbar [data-do=save] { order: 9; margin-left: 4px; padding: 0 16px; border: 0; background: var(--teal); color: #10201d; font-weight: 600; } html body.play #lpbar [data-do=save]:hover { background: #a9ecde; }
-/* light and extras */
-html body.play .lpcol { right: 16px; top: 68px; width: var(--lp-col); max-height: calc(100vh - 140px); padding: 2px 16px; scrollbar-width: none; } html body.play .lpfold > .ui-fold-h { min-height: 42px; padding: 0; } html body.play .lpfold > .ui-fold-h small { display: none; } html body.play .lpfold > .ui-fold-h svg { order: 2; margin-left: auto; opacity: .5; }
-html body.play .lpfold[data-fold=item] > .ui-fold-h { display: none; } html body.play .lpfold[data-fold=item] > .ui-fold-b { display: grid; padding: 0; } html body.play .lpdisp > summary { min-height: 42px; }
-html body.play :is(.lpstage .row, .lplight) { grid-template-columns: 1fr; gap: 6px; margin-bottom: 6px; font-size: 12px; } html body.play .lpstage .row[hidden] { display: none; }
-html body.play :is(.lpstage, .lplight) .ui-tabs { height: auto; padding: 3px; border-radius: 11px; } html body.play :is(.lpstage, .lplight) .ui-tabs > button { min-height: 28px; border-radius: 8px; flex: 1 1 auto; }
+/* the light: one small switch at the top, nothing else */
+html body.play .lpcol { top: 16px; left: 0; right: 0; bottom: auto; width: fit-content; max-width: calc(100vw - 32px); max-height: none; margin: 0 auto; padding: 5px; border-radius: 22px; overflow: visible; }
+html body.play .lpcol :is(.ui-fold-h, .lpfold:not([data-fold=stage]), .lpstage .row > span, .lplight > span, .lpstage .row:has([data-k=plinth])) { display: none; }
+html body.play .lpfold[data-fold=stage] { border: 0; } html body.play .lpfold[data-fold=stage] > .ui-fold-b { display: block; padding: 0; } html body.play :is(.lpstage, .lplight:not([hidden]), .lpstage .row) { display: block; } html body.play .lpstage .row[hidden] { display: none; } html body.play .lpstage .row + .row:has(.lprig) { margin-top: 5px; }
+html body.play .lpcol .ui-tabs { display: flex; height: auto; padding: 0; gap: 2px; border: 0; background: none; } html body.play .lpcol .ui-tabs > button { flex: 1 1 auto; height: 30px; padding: 0 13px; border-radius: 99px; white-space: nowrap; }
 /* how to look */
 html body.play #lpview { left: 0; right: 0; bottom: 16px; margin: 0 auto; padding: 5px; border-radius: 99px; } html body.play #lpview button { height: 30px; min-height: 0; padding: 0 13px; border-radius: 99px; } html body.play #lpview .flyctl { padding: 0; height: auto; } html body.play #lpview .fit { margin-left: 0; }
 /* one chevron column, the section's dice and pin beside it */
 html body.play .pg-sech { position: relative; } html body.play .pg-sech > :is(.pg-sd, .pg-sl) { position: absolute; right: 24px; top: 50%; margin: -14px 0 0; } html body.play .pg-sech > .pg-sd { right: 54px; }
 html body.play .pg-remix { margin: 0; padding: 0; border: 0; } html body.play .pg-tile-nm { -webkit-line-clamp: 2; } html body.play .pg-more:not(.pg-foldall) + * { margin-top: 10px; }
-html body.play .lpstage [data-k=view] > button { flex: 1 0 30%; padding: 0 4px; }
-@media (min-width: 1100px) { html body.play #lpview { left: var(--lp-l); right: 296px; } }
+@media (min-width: 1100px) { html body.play :is(#lpview, .lpcol) { left: var(--lp-l); right: 16px; } }
 @media (max-width: 720px) {
   html body.play { --lp-pan: 100vw; --lp-l: 16px; --lp-low: calc(38vh + 12px); --lp-foot: calc(38vh + 64px); }
   html body.play .pg { left: 0; top: auto; bottom: 0; width: 100vw; height: 38vh; max-height: 38vh; border-radius: 20px 20px 0 0; border-width: 1px 0 0; } html body.play .pg-scroll { padding: 16px 16px max(30px, env(safe-area-inset-bottom)); }
-  html body.play #lplay { top: -19vh; bottom: 19vh; }   /* the item stands in the middle of what the sheet leaves free */
-  html body.play #lpview { bottom: var(--lp-low); max-width: calc(100vw - 32px); } html body.play #lpview .lpgridbtn { display: none; }
-  html body.play .lpcol { top: 64px; bottom: auto; max-height: calc(62vh - 130px); }
+  html body.play #lpview { bottom: var(--lp-low); max-width: calc(100vw - 32px); }
+  html body.play .lpcol { top: 64px; } html body.play .lpcol .ui-tabs > button { padding: 0 10px; }
   html body.play .pg-row, html body.play .rx-mix { min-height: 40px; }
-  html body.play .lpcol:not(:has([data-fold=stage][data-open=true])) { width: 112px; } html body.play .lpcol:not(:has([data-fold=stage][data-open=true])) > .lpfold:not([data-fold=stage]) { display: none; }
 }
 @media (hover: none) { html body.play .pg-row > span:first-child > .rz-pin { display: none; } html body.play .pg-row:not(.pg-tilerow) > span:first-child > .pg-ri { opacity: .7; background: none; } html body.play .pg-sech > .pg-sd { opacity: .7; } }
 @media (prefers-reduced-motion: reduce) { html body.play * { transition: none !important; } }

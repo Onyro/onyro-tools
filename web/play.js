@@ -12,6 +12,6 @@ else {
   try {
     const saves = await import('/my-saves.js'); await saves.ready;
     const [{ api }, { openPlay }] = await Promise.all([import('/library-ui.js'), import('/library-play.js')]);
-    const opened = openPlay(id, api('/_saves'), Q); opened?.catch?.(() => {}); await opened; if (innerWidth <= 720) document.querySelector('.lpfold[data-fold=stage][data-open=true] > .ui-fold-h')?.click(); await smooth(); opening?.classList.add('done'); setTimeout(() => opening?.remove(), 600); document.documentElement.dataset.open = '1';
+    const opened = openPlay(id, api('/_saves'), Q); opened?.catch?.(() => {}); await opened; if (innerWidth <= 720 && !document.body.classList.contains('lplay-section')) { await smooth(); document.querySelector('#lpview .fit')?.click(); } await smooth(); opening?.classList.add('done'); setTimeout(() => opening?.remove(), 600); document.documentElement.dataset.open = '1';
   } catch (e) { console.error(e); stop('This tool did not open', 'Reload the page to try again.'); }
 }
