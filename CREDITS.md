@@ -1,6 +1,6 @@
 # Credits
 
-Made by Anthony Kyriazis at [Onyro](https://onyro.com), standing on generous work by others.
+Made by Anthony Kyriazis at [Onyro](https://onyro.com), standing on generous work by others. The code is MIT; the Onyro name and logo are not part of that licence.
 
 - [three.js](https://github.com/mrdoob/three.js) by the three.js authors, MIT licence. Draws everything here; the shadow cascades and mirrors follow its examples.
 - [meshoptimizer](https://github.com/zeux/meshoptimizer) by Arseny Kapoulkine, MIT licence. Thins and unpacks meshes; it comes with three.js.
