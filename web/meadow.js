@@ -8,18 +8,18 @@ const { Fn, attribute, cameraPosition, clamp, color, cos, dot, exp, float, floor
 /** the day, the evening and the night of the meadow: sky, haze and sun together */
 export const LOOKS = {
   studio: { name: 'Day', top: '#2a6cc4', hor: '#c3def2', gnd: '#6d7f45', cloud: '#ffffff', cloudK: 0.75, glow: 0.35, key: 0xfff0d4, keyI: 3.5, sky: 0xbdd6f2, skyG: 0x8a9a58, hemiI: 1.75, fill: 0xc4d4f0, fillI: 0.25, rim: 0xfff4e6, rimI: 0.35, pos: [190, 165, 120], exp: 1 },
-  dusk: { name: 'Golden hour', top: '#5b7bab', hor: '#f4cb9d', gnd: '#77703f', cloud: '#ffd9b4', cloudK: 0.7, glow: 0.9, key: 0xffb26b, keyI: 3.6, sky: 0xb9b6cf, skyG: 0x8f7a4a, hemiI: 1.35, fill: 0xa8b0d8, fillI: 0.25, rim: 0xffc9a0, rimI: 0.5, pos: [-230, 82, -120], exp: 1 },
+  dusk: { name: 'Golden hour', top: '#5f8cc6', hor: '#f8d9b8', gnd: '#77703f', cloud: '#ffd9b4', cloudK: 0.7, glow: 0.7, key: 0xffcf9c, keyI: 3.5, sky: 0xb4c2e2, skyG: 0x8a9358, hemiI: 1.6, fill: 0xa8b0d8, fillI: 0.25, rim: 0xffc9a0, rimI: 0.5, pos: [-230, 82, -120], exp: 1 },
   night: { name: 'Night', top: '#070d20', hor: '#2c3f63', gnd: '#1f2a2a', cloud: '#415378', cloudK: 0.4, glow: 0.25, key: 0x9db7ff, keyI: 1.1, sky: 0x4a6092, skyG: 0x1a2420, hemiI: 0.6, fill: 0x5a70b8, fillI: 0.2, rim: 0xbcd0ff, rimI: 0.5, pos: [-150, 190, -110], exp: 1.15 },
 };
 const step3 = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 /** the land's height, flat where the plant stands: the same sum of slow waves here and in the shader */
 export function heightAt(x, z) {
   const r = Math.hypot(x, z), a = Math.sin(x * 0.0105 + 1.3 + 1.1 * Math.sin(z * 0.0062)), b = Math.sin(z * 0.0127 + 0.4 + 0.9 * Math.sin(x * 0.0071 + 2)), c = Math.sin(x * 0.0031 + 0.6 + 1.2 * Math.sin(z * 0.0023)), d = Math.sin(z * 0.0036 + 2.1 + 1.1 * Math.sin(x * 0.0027));
-  return step3(30, 260, r) * (a + b) * 5.2 + step3(150, 1000, r) * ((c + d) * 36 + 38);
+  return step3(26, 190, r) * (a + b) * 5.2 + step3(150, 1000, r) * ((c + d) * 36 + 38);
 }
 const heightN = (p) => {
   const r = length(p), x = p.x, z = p.y, a = sin(x.mul(0.0105).add(1.3).add(sin(z.mul(0.0062)).mul(1.1))), b = sin(z.mul(0.0127).add(0.4).add(sin(x.mul(0.0071).add(2)).mul(0.9))), c = sin(x.mul(0.0031).add(0.6).add(sin(z.mul(0.0023)).mul(1.2))), d = sin(z.mul(0.0036).add(2.1).add(sin(x.mul(0.0027)).mul(1.1)));
-  return smoothstep(30, 260, r).mul(a.add(b)).mul(5.2).add(smoothstep(150, 1000, r).mul(c.add(d).mul(36).add(38)));
+  return smoothstep(26, 190, r).mul(a.add(b)).mul(5.2).add(smoothstep(150, 1000, r).mul(c.add(d).mul(36).add(38)));
 };
 const normalN = (p) => { const e = 2, h = heightN(p).toVar(); return normalize(vec3(h.sub(heightN(p.add(vec2(e, 0)))), e, h.sub(heightN(p.add(vec2(0, e)))))); };
 
@@ -77,7 +77,7 @@ export function createMeadow({ scene, env, ENV, phone = false }) {
       return vec3(xz.x, y, xz.y);
     })();
     m.colorNode = vC; m.normalNode = transformNormalToView(normalize(vN));
-    m.emissiveNode = vC.mul(U.sunCol).mul(pow(max(dot(normalize(seen), U.sunDir), 0), 5)).mul(vT).mul(0.55);   /* the light through a blade, when you look towards the sun */
+    m.emissiveNode = vC.mul(U.sunCol).mul(pow(max(dot(normalize(seen), U.sunDir), 0), 5)).mul(vT).mul(0.32 * (1 - blend));   /* the light through a blade, when you look towards the sun */
     const mesh = new THREE.Mesh(g, m); mesh.name = 'meadow grass ground'; mesh.frustumCulled = false; mesh.receiveShadow = true; return mesh;
   }
   /** small wild flowers in drifts: six petals flat to the sky, white, butter and lilac, none close round a small plant */
@@ -88,14 +88,14 @@ export function createMeadow({ scene, env, ENV, phone = false }) {
     const m = new THREE.MeshStandardNodeMaterial({ roughness: 0.75, metalness: 0, side: THREE.DoubleSide }), vC = TSL.varyingProperty('vec3', 'mfC'); m.name = 'meadow-flowers';
     m.positionNode = Fn(() => {
       const io = attribute('iO', 'vec4'), root = io.xy.add(floor(centreOf(size).sub(io.xy).div(size).add(0.5)).mul(size)).toVar(), kind = mx_noise_float(root.mul(0.05).add(31.7)).toVar();
-      const drift = smoothstep(0.08, 0.42, mx_noise_float(root.mul(0.11).add(4.2)).add(io.z.mul(0.3)).sub(0.12)), out = smoothstep(1, 2.2, length(root).div(U.reach)), keep = holdOf(root, size).mul(drift).mul(out).toVar();
-      const gust = sin(dot(root, vec2(0.21, 0.13)).sub(time.mul(1.15)).add(sin(dot(root, vec2(-0.05, 0.08))).mul(1.7))).mul(0.5).add(0.5), r = io.z.mul(0.014).add(0.021).mul(keep), h = io.w.mul(0.16).add(0.3).mul(keep);
+      const drift = smoothstep(0.02, 0.3, mx_noise_float(root.mul(0.09).add(4.2)).add(io.z.mul(0.34)).sub(0.14)), out = smoothstep(1, 2.2, length(root).div(U.reach)), keep = holdOf(root, size).mul(drift).mul(out).toVar();
+      const gust = sin(dot(root, vec2(0.21, 0.13)).sub(time.mul(1.15)).add(sin(dot(root, vec2(-0.05, 0.08))).mul(1.7))).mul(0.5).add(0.5), off = length(root.sub(U.eye)), r = io.z.mul(0.014).add(0.022).mul(clamp(off.div(11), 1, 3.2)).mul(keep), h = io.w.mul(0.16).add(0.3).mul(keep);
       vC.assign(mix(mix(color('#f4f1e6'), color('#f0d264'), smoothstep(0.05, 0.12, kind)), color('#b79ad6'), smoothstep(0.2, 0.28, kind.negate())).mul(mix(float(0.78), float(1), length(positionGeometry.xz))));
-      return vec3(root.x.add(positionGeometry.x.mul(r)).add(gust.mul(0.05)), heightN(root).add(h).add(positionGeometry.y.mul(r)).add(positionGeometry.x.mul(r).mul(io.z.sub(0.5)).mul(0.9)), root.y.add(positionGeometry.z.mul(r)).add(gust.mul(0.03)));
+      return vec3(root.x.add(positionGeometry.x.mul(r)).add(gust.mul(0.05)), heightN(root).add(h).add(positionGeometry.y.mul(r)).sub(dot(positionGeometry.xz, U.eye.sub(root).div(off.add(0.1))).mul(r).mul(0.85)), root.y.add(positionGeometry.z.mul(r)).add(gust.mul(0.03)));
     })();
     m.colorNode = vC; m.normalNode = transformNormalToView(vec3(0, 1, 0)); const mesh = new THREE.Mesh(g, m); mesh.name = 'meadow flowers ground'; mesh.frustumCulled = false; mesh.receiveShadow = true; return mesh;
   }
-  const k = phone ? 0.4 : 1, patches = [ flowers({ size: 84, n: Math.round(9000 * k) }),
+  const k = phone ? 0.4 : 1, patches = [ flowers({ size: 84, n: Math.round(14000 * k) }),
     patch({ size: 16, n: 20000 * k, fine: 5, arch: 2, segs: 2, spread: 0.13, wide: 0.0042, tall: 1 }),
     patch({ size: 84, n: 26000 * k, fine: 3, arch: 2, segs: 2, spread: 0.34, wide: 0.014, tall: 1.05, inner: 16, blend: 0.45 }),
     patch({ size: 420, n: 22000 * k, fine: 3, arch: 1, segs: 1, spread: 1.7, wide: 0.075, tall: 1.1, inner: 84, blend: 0.88 }) ];
