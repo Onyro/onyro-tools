@@ -21,6 +21,8 @@ html body.play .pg-row > span:first-child > :is(.rz-pin, .pg-ri):hover { color: 
 html body.play .pg-row:hover > span:first-child > :is(.rz-pin, .pg-ri), html body.play .pg-row > span:first-child > :is(.rz-pin, .pg-ri):is(:focus-visible, [aria-pressed=true], [aria-expanded=true]) { opacity: 1; }
 html body.play .pg-row input[type=range]::-webkit-slider-runnable-track { height: 3px; border-radius: 3px; } html body.play .pg-row input[type=range]::-webkit-slider-thumb { width: 14px; height: 14px; margin-top: -5.5px; box-shadow: 0 1px 4px rgba(0,0,0,.5); }
 html body.play :is(.pg-row, .pg-remix, .lpdisp) :is(select, input[type=text], input[type=number], input[type=search]), html body.play .pg-tilesearch { height: 32px; box-sizing: border-box; border: 0; border-radius: 9px; background-color: rgba(255,255,255,.07); color: var(--ink); font: 400 13px Inter, system-ui, sans-serif; padding-block: 0; padding-left: 10px; }
+/* the panel fades where there is more below */
+html body.play .pg-scroll { padding-bottom: 30px; -webkit-mask-image: linear-gradient(#000 calc(100% - 34px), transparent); mask-image: linear-gradient(#000 calc(100% - 34px), transparent); }
 /* sections */
 html body.play .pg-sech { margin: 0; min-height: 44px; } html body.play .pg-pin { margin: 0 0 8px; padding: 0; } html body.play .pg-secb { padding: 0 0 12px; }
 html body.play .pg-sec { padding: 0; min-height: 44px; font-size: 13px; color: var(--ink); } html body.play .pg-sec::before { order: 2; margin: 0 4px 0 auto; opacity: .5; } html body.play .pg-sech:hover .pg-sec::before { opacity: .9; }
@@ -54,7 +56,8 @@ html body.play .lpstage [data-k=view] > button { flex: 1 0 30%; padding: 0 4px; 
 @media (min-width: 1100px) { html body.play #lpview { left: var(--lp-l); right: 296px; } }
 @media (max-width: 720px) {
   html body.play { --lp-pan: 100vw; --lp-l: 16px; --lp-low: calc(38vh + 12px); --lp-foot: calc(38vh + 64px); }
-  html body.play .pg { left: 0; top: auto; bottom: 0; width: 100vw; height: 38vh; max-height: 38vh; border-radius: 20px 20px 0 0; border-width: 1px 0 0; } html body.play .pg-scroll { padding: 16px 16px max(16px, env(safe-area-inset-bottom)); }
+  html body.play .pg { left: 0; top: auto; bottom: 0; width: 100vw; height: 38vh; max-height: 38vh; border-radius: 20px 20px 0 0; border-width: 1px 0 0; } html body.play .pg-scroll { padding: 16px 16px max(30px, env(safe-area-inset-bottom)); }
+  html body.play #lplay { top: -19vh; bottom: 19vh; }   /* the item stands in the middle of what the sheet leaves free */
   html body.play #lpview { bottom: var(--lp-low); max-width: calc(100vw - 32px); } html body.play #lpview .lpgridbtn { display: none; }
   html body.play .lpcol { top: 64px; bottom: auto; max-height: calc(62vh - 130px); }
   html body.play .pg-row, html body.play .rx-mix { min-height: 40px; }

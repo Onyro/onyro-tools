@@ -52,7 +52,6 @@ Every tool below that names an export answers the same way:
 - tree-oak-ancient: Ancient oak. A broad old giant with heavy limbs. `web/sdk/src/recipes/botany/index.js`, preset `botany-tree-oak-ancient`
 - tree-beech: Beech. A full, round summer crown. `web/sdk/src/recipes/botany/index.js`, preset `botany-tree-beech`
 - tree-strangler-fig: Strangler fig. A tall jungle host trailing its roots. `web/sdk/src/recipes/botany/index.js`, preset `botany-tree-strangler-fig`
-- tree-stone-pine-ancient: Ancient stone pine. The umbrella of the Mediterranean. `web/sdk/src/recipes/botany/index.js`, preset `botany-tree-stone-pine-ancient`
 - plants: All plants. 665 trees, shrubs, flowers, grasses and ferns. `web/sdk/src/recipes/botany/index.js`
 
 `web/tools.json` has the same list as data. `web/variations.json` lists Anthony's saved variations: each one's `library/component/<id>/asset.json` has `playground.from` (the element), `playground.preset` and `playground.knobs`.

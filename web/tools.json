@@ -197,15 +197,6 @@
   "module": "/sdk/src/recipes/botany/index.js"
  },
  {
-  "id": "tree-stone-pine-ancient",
-  "group": "Trees",
-  "name": "Ancient stone pine",
-  "line": "The umbrella of the Mediterranean",
-  "url": "/play.html?play=plants&preset=botany-tree-stone-pine-ancient",
-  "picture": "/pictures/tree-stone-pine-ancient.webp",
-  "module": "/sdk/src/recipes/botany/index.js"
- },
- {
   "id": "plants-trees",
   "group": "Trees",
   "name": "All trees",
