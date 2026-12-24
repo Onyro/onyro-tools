@@ -1,6 +1,6 @@
 // meadow.js: where the plants stand: an endless meadow of two-layer grass (fine low blades, fewer arching ones over them), soft hills that melt into the haze, and a sky with thin cloud.
 //   const M = createMeadow({ THREE, TSL, scene, sun, looks, phone })   M.fit(box): grass low enough round a small plant   M.tick(camera)   M.look(name)   M.heightAt(x, z)
-// The grass is three patches of tufts that travel with the eye and wrap round, so it never ends and never grows: near, middle and far, wider blades the further off. Nothing is uploaded after the start.
+// The grass is four patches of tufts that travel with the eye and wrap round, so it never ends and never grows, near to far, wider blades the further off. Nothing is uploaded after the start.
 import * as THREE from 'three/webgpu';
 import * as TSL from 'three/tsl';
 const { Fn, attribute, cameraPosition, clamp, color, cos, dot, exp, float, floor, fog, length, max, mix, mx_fractal_noise_float, mx_noise_float, normalize, positionGeometry, positionWorld, positionWorldDirection, pow, sin, smoothstep, time, transformNormalToView, uniform, varying, vec2, vec3 } = TSL;
@@ -56,7 +56,7 @@ export function createMeadow({ scene, env, ENV, phone = false }) {
       for (let s = 0; s < segs - 1; s++) { const o = v0 + s * 2; I.push(o, o + 1, o + 2, o + 1, o + 3, o + 2); } const o = v0 + (segs - 1) * 2; I.push(o, o + 1, o + 2); }
     const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('aB', new THREE.Float32BufferAttribute(B, 4)); g.setAttribute('normal', new THREE.Float32BufferAttribute(P.map((_, i) => (i % 3 === 1 ? 1 : 0)), 3)); g.setIndex(I); return g;
   }
-  const centreOf = (size) => U.eye.add(U.ahead.mul(size * 0.42)), holdOf = (p, size) => float(1).sub(smoothstep(0.34, 0.49, length(p.sub(centreOf(size))).div(size)));
+  const centreOf = (size) => U.eye.add(U.ahead.mul(size * 0.42)), holdOf = (p, size) => float(1).sub(smoothstep(0.24, 0.49, length(p.sub(centreOf(size))).div(size)));
   function patch({ size, n, fine, arch, segs, spread, wide, tall, inner }) {
     const g = tuft(fine, arch, segs), side = Math.floor(Math.sqrt(n)), o = new Float32Array(side * side * 4); for (let i = 0; i < side * side; i++) { o[i * 4] = ((i % side) + rnd()) / side * size; o[i * 4 + 1] = (Math.floor(i / side) + rnd()) / side * size; o[i * 4 + 2] = rnd(); o[i * 4 + 3] = rnd(); }
     g.setAttribute('iO', new THREE.InstancedBufferAttribute(o, 4)); g.instanceCount = side * side;
@@ -96,9 +96,10 @@ export function createMeadow({ scene, env, ENV, phone = false }) {
     m.colorNode = vC; m.normalNode = transformNormalToView(vec3(0, 1, 0)); const mesh = new THREE.Mesh(g, m); mesh.name = 'meadow flowers ground'; mesh.frustumCulled = false; mesh.receiveShadow = true; return mesh;
   }
   const k = phone ? 0.4 : 1, patches = [ flowers({ size: 84, n: Math.round(14000 * k) }),
-    patch({ size: 16, n: 20000 * k, fine: 5, arch: 2, segs: 2, spread: 0.13, wide: 0.0052, tall: 1 }),
-    patch({ size: 84, n: 26000 * k, fine: 3, arch: 2, segs: 2, spread: 0.3, wide: 0.0105, tall: 1, inner: 16 }),
-    patch({ size: 420, n: 22000 * k, fine: 3, arch: 1, segs: 1, spread: 1.7, wide: 0.075, tall: 1.1, inner: 84 }) ];
+    patch({ size: 20, n: 20000 * k, fine: 5, arch: 2, segs: 2, spread: 0.14, wide: 0.0052, tall: 1 }),
+    patch({ size: 52, n: 24000 * k, fine: 4, arch: 2, segs: 2, spread: 0.24, wide: 0.0095, tall: 1, inner: 20 }),
+    patch({ size: 150, n: 24000 * k, fine: 4, arch: 1, segs: 1, spread: 0.55, wide: 0.027, tall: 1.05, inner: 52 }),
+    patch({ size: 440, n: 16000 * k, fine: 3, arch: 1, segs: 1, spread: 1.9, wide: 0.085, tall: 1.1, inner: 150 }) ];
   const group = new THREE.Group(); group.name = 'meadow ground'; group.add(landMesh, ...patches); scene.add(group); env.ground.visible = false;
 
   const dirV = new THREE.Vector3();
