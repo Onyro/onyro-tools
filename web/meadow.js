@@ -56,7 +56,7 @@ export function createMeadow({ scene, env, ENV, phone = false }) {
       for (let s = 0; s < segs - 1; s++) { const o = v0 + s * 2; I.push(o, o + 1, o + 2, o + 1, o + 3, o + 2); } const o = v0 + (segs - 1) * 2; I.push(o, o + 1, o + 2); }
     const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('aB', new THREE.Float32BufferAttribute(B, 4)); g.setAttribute('normal', new THREE.Float32BufferAttribute(P.map((_, i) => (i % 3 === 1 ? 1 : 0)), 3)); g.setIndex(I); return g;
   }
-  const centreOf = (size) => U.eye.add(U.ahead.mul(size * 0.42)), holdOf = (p, size) => float(1).sub(smoothstep(0.24, 0.49, length(p.sub(centreOf(size))).div(size)));
+  const centreOf = (size) => U.eye.add(U.ahead.mul(size * 0.3)), holdOf = (p, size) => float(1).sub(smoothstep(0.24, 0.49, length(p.sub(centreOf(size))).div(size)));
   function patch({ size, n, fine, arch, segs, spread, wide, tall, inner }) {
     const g = tuft(fine, arch, segs), side = Math.floor(Math.sqrt(n)), o = new Float32Array(side * side * 4); for (let i = 0; i < side * side; i++) { o[i * 4] = ((i % side) + rnd()) / side * size; o[i * 4 + 1] = (Math.floor(i / side) + rnd()) / side * size; o[i * 4 + 2] = rnd(); o[i * 4 + 3] = rnd(); }
     g.setAttribute('iO', new THREE.InstancedBufferAttribute(o, 4)); g.instanceCount = side * side;
@@ -66,13 +66,13 @@ export function createMeadow({ scene, env, ENV, phone = false }) {
       const io = attribute('iO', 'vec4'), b = attribute('aB', 'vec4'), v = positionGeometry, hi = v.z, t = v.y;
       const root = io.xy.add(floor(centreOf(size).sub(io.xy).div(size).add(0.5)).mul(size)).toVar();   /* the copy of this tuft nearest the eye's patch */
       const hold = holdOf(root, size).mul(inner ? float(1).sub(holdOf(root, inner).mul(0.95)) : float(1)).toVar();
-      const clump = mx_noise_float(root.mul(0.9)).toVar(), tone = toneN(root).toVar(), wide2 = max(length(root).sub(U.reach), 0), hgt = mix(U.low, float(0.34), smoothstep(0, 1, wide2.div(U.reach.mul(1.5).add(1)))).toVar();   /* low round a small plant, knee high away from it */
+      const clump = mx_noise_float(root.mul(0.9)).toVar(), tone = toneN(root).toVar(), wide2 = max(length(root).sub(U.reach), 0), hgt = mix(U.low, float(0.4), smoothstep(0, 1, wide2.div(U.reach.mul(1.5).add(1)))).toVar();   /* low round a small plant, knee high away from it */
       const len = hgt.mul(b.w).mul(mix(float(0.72), float(1.3), hi)).mul(clump.mul(0.45).add(io.z.mul(0.35)).add(0.85)).mul(tall).mul(hold).toVar();
       const foot = b.xy.mul(spread).mul(hgt.div(0.34).max(0.35)), place = root.add(foot).toVar(), turn = b.z.add(io.w.mul(6.283)), dir = vec2(cos(turn), sin(turn)).toVar();
       const gust = sin(dot(place, vec2(0.21, 0.13)).sub(time.mul(1.15)).add(sin(dot(place, vec2(-0.05, 0.08))).mul(1.7))).mul(0.5).add(0.5), flut = sin(time.mul(b.w.mul(1.6).add(1.3)).add(io.w.mul(40))).mul(0.06), sway = vec2(0.85, 0.5).mul(gust.mul(gust).mul(0.32).add(0.05).add(flut));
       const lean = dir.mul(mix(float(0.3), float(0.62), hi)).add(sway), bend = t.mul(t), w = float(wide).mul(hgt.div(0.34).max(0.3)).mul(mix(float(1), float(1.3), hi)).mul(float(1).sub(t.mul(t).mul(0.75))).mul(v.x).mul(smoothstep(0, 0.2, hold));
       const xz = place.add(lean.mul(bend).mul(len)).add(vec2(dir.y.negate(), dir.x).mul(w)), y = heightN(place).add(len.mul(t).mul(float(1).sub(dot(lean, lean).mul(bend).mul(0.32))));
-      const n0 = normalN(place), nn = normalize(n0.add(vec3(dir.x, 0, dir.y).mul(0.28)).add(vec3(dir.y.negate(), 0, dir.x).mul(v.x.mul(0.3)))); vN.assign(nn); const away = smoothstep(3, 34, length(root.sub(U.eye))).mul(0.88).toVar(); vT.assign(t.mul(float(1).sub(away)));
+      const n0 = normalN(place), nn = normalize(n0.add(vec3(dir.x, 0, dir.y).mul(0.28)).add(vec3(dir.y.negate(), 0, dir.x).mul(v.x.mul(0.3)))); vN.assign(nn); const away = smoothstep(3, 34, length(root.sub(U.eye))).mul(0.72).toVar(); vT.assign(t.mul(float(1).sub(away)));
       const lush = mix(mix(BASE, mix(COOL, MID, smoothstep(0.1, 0.5, tone)), smoothstep(0, 0.5, t)), TIP, smoothstep(0.3, 1, t).mul(tone.mul(0.6).add(0.25))), dry = smoothstep(0.86, 0.97, io.z.add(clump.mul(0.12))).mul(0.6).add(smoothstep(0.75, 1, t).mul(hi).mul(0.22)); vC.assign(mix(mix(lush, DRY, dry).mul(io.w.mul(0.24).add(0.88)).mul(mix(float(0.66), float(1.08), smoothstep(0, 0.6, t))), farN(tone), away));   /* further off a blade takes the land's own colour, or its root stands out as a speck */
       return vec3(xz.x, y, xz.y);
     })();
@@ -88,14 +88,16 @@ export function createMeadow({ scene, env, ENV, phone = false }) {
     const m = new THREE.MeshStandardNodeMaterial({ roughness: 0.75, metalness: 0, side: THREE.DoubleSide }), vC = TSL.varyingProperty('vec3', 'mfC'); m.name = 'meadow-flowers';
     m.positionNode = Fn(() => {
       const io = attribute('iO', 'vec4'), root = io.xy.add(floor(centreOf(size).sub(io.xy).div(size).add(0.5)).mul(size)).toVar(), kind = mx_noise_float(root.mul(0.05).add(31.7)).toVar();
-      const drift = smoothstep(0.02, 0.3, mx_noise_float(root.mul(0.09).add(4.2)).add(io.z.mul(0.34)).sub(0.14)), out = smoothstep(0.55, 1.3, length(root).div(U.reach)), keep = holdOf(root, size).mul(drift).mul(out).toVar();
-      const gust = sin(dot(root, vec2(0.21, 0.13)).sub(time.mul(1.15)).add(sin(dot(root, vec2(-0.05, 0.08))).mul(1.7))).mul(0.5).add(0.5), off = length(root.sub(U.eye)), r = io.z.mul(0.014).add(0.022).mul(clamp(off.div(13), 1, 2.6)).mul(keep), h = io.w.mul(0.16).add(0.3).mul(keep);
+      /* drifts of their own: a few loose islands, thick in the middle, single flowers strewn between; how near they come to the plant wanders, so no ring stands round it */
+      const isle = mx_noise_float(root.mul(vec2(0.043, 0.071)).add(4.2)).add(mx_noise_float(root.mul(0.17).add(17.3)).mul(0.45)).toVar(), chance = smoothstep(0.12, 0.62, isle).mul(0.8).add(0.045), drift = smoothstep(0, 0.04, chance.sub(io.z));
+      const out = smoothstep(0.3, 0.55, length(root).div(U.reach).add(isle.mul(0.5))), keep = holdOf(root, size).mul(drift).mul(out).toVar();
+      const gust = sin(dot(root, vec2(0.21, 0.13)).sub(time.mul(1.15)).add(sin(dot(root, vec2(-0.05, 0.08))).mul(1.7))).mul(0.5).add(0.5), off = length(root.sub(U.eye)), r = io.w.mul(0.012).add(0.018).mul(clamp(off.div(16), 1, 2.2)).mul(keep), h = io.w.mul(0.16).add(0.3).mul(keep);
       vC.assign(mix(mix(color('#f4f1e6'), color('#f0d264'), smoothstep(0.05, 0.12, kind)), color('#b79ad6'), smoothstep(0.2, 0.28, kind.negate())).mul(mix(float(0.78), float(1), length(positionGeometry.xz))));
       return vec3(root.x.add(positionGeometry.x.mul(r)).add(gust.mul(0.05)), heightN(root).add(h).add(positionGeometry.y.mul(r)).sub(dot(positionGeometry.xz, U.eye.sub(root).div(off.add(0.1))).mul(r).mul(0.85)), root.y.add(positionGeometry.z.mul(r)).add(gust.mul(0.03)));
     })();
     m.colorNode = vC; m.normalNode = transformNormalToView(vec3(0, 1, 0)); const mesh = new THREE.Mesh(g, m); mesh.name = 'meadow flowers ground'; mesh.frustumCulled = false; mesh.receiveShadow = true; return mesh;
   }
-  const k = phone ? 0.4 : 1, patches = [ flowers({ size: 84, n: Math.round(14000 * k) }),
+  const k = phone ? 0.4 : 1, patches = [ flowers({ size: 130, n: Math.round(26000 * k) }),
     patch({ size: 20, n: 20000 * k, fine: 5, arch: 2, segs: 2, spread: 0.14, wide: 0.0052, tall: 1 }),
     patch({ size: 52, n: 24000 * k, fine: 4, arch: 2, segs: 2, spread: 0.24, wide: 0.0095, tall: 1, inner: 20 }),
     patch({ size: 150, n: 24000 * k, fine: 4, arch: 1, segs: 1, spread: 0.55, wide: 0.027, tall: 1.05, inner: 52 }),
@@ -106,7 +108,7 @@ export function createMeadow({ scene, env, ENV, phone = false }) {
   const api = { group, heightAt,
     look(name) { const L = LOOKS[name] ?? LOOKS.studio; U.top.value.set(L.top); U.hor.value.set(L.hor); U.cloud.value.set(L.cloud); U.cloudK.value = L.cloudK; U.glow.value = L.glow; U.sunCol.value.set(L.key); U.sunDir.value.set(...L.pos).normalize(); },
     /** the grass keeps low round what stands here: a tenth of its height at most, never over a violet */
-    fit(box) { if (!box) return; const h = box.max[1] - box.min[1], r = Math.max(box.max[0] - box.min[0], box.max[2] - box.min[2]) / 2; U.low.value = Math.max(0.012, Math.min(0.32, h * 0.09)); U.reach.value = Math.min(24, Math.max(h, r) * 1.2 + 0.2); },
+    fit(box) { if (!box) return; const h = box.max[1] - box.min[1], r = Math.max(box.max[0] - box.min[0], box.max[2] - box.min[2]) / 2; U.low.value = Math.max(0.012, Math.min(0.38, h * 0.09)); U.reach.value = Math.min(24, Math.max(h, r) * 1.2 + 0.2); },
     tick(camera, free = false) { camera.getWorldDirection(dirV); U.eye.value.set(camera.position.x, camera.position.z); const l = Math.hypot(dirV.x, dirV.z); if (l > 0.05) U.ahead.value.set(dirV.x / l, dirV.z / l).multiplyScalar(Math.min(1, l * 1.6)); if (free) { const y = heightAt(camera.position.x, camera.position.z) + 0.4; if (camera.position.y < y) camera.position.y = y; } },
     apply(name) { api.look(name); } };
   ENV.stages.add(api); api.look(ENV.look); return api;
