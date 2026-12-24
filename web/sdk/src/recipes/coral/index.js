@@ -1,4 +1,5 @@
 // coral/index.js: THE CORAL FAMILY. - the radial bundle's two Library items: drawn with the coral look (sdk/src/materials/coral-look.js) and, on the seaweed, the shared pearl (sdk/src/materials/pearl.js) - the members and parts, each a component graph with its variations - the small meshes: the glass stone (glass-stone.js on the glass member), the white pearl grass (pearl-grass.js) and the moss cushion (moss-cushion.js), carpet members in a scene Each entry: { meta: { id, library, name, kind, words, tags, realm }, schema (plain words and ranges), defaults, PRESETS ({ name: { knobs, about } }), roles (palette role -> colour), contract, build(knobs, { preview }) (pure: meshes as arrays, no three.js; null for the small meshes, which build with THREE: geometry(THREE, knobs)), play: 'bundle' | 'component' | 'mesh' (the playground client: play-bundle.js, play-component.js, play-mesh.js) } CORAL_ELEMENTS { libraryId: entry } coralElement(id) the entry for a Library id (or a graph id such as 'coral-mass') CORAL_REALM 'abstract-organic': the world these belong to playClientFor(H, id, { asset, extraPresets }) -> Promise<client> the playground client for a Library item (a derived element: its asset's `playground` names the source and knobs)
+import { LBUNDLE_PRESETS, LBUNDLE_WORDS, LBUNDLE_DEFAULTS, lbundleValidate, lbundlePreview, bundleMeshes } from '../components/lbundle.js';
 import { DEFORM_KNOBS } from '../components/deform.js';
 import { GLASS_STONE_SCHEMA, GLASS_STONE_DEFAULTS, GLASS_STONE_VARIATIONS, GLASS_TINTS, glassStoneGeometry, glassStoneMaterial } from './glass-stone.js';
 import { pearlTuft } from './pearl-grass.js';
@@ -17,6 +18,13 @@ export const CORAL_TAGS = ['abstract organic', 'coral', 'alien', 'onyro', 'paste
 const num = (def, min, max, desc, x = {}) => ({ type: 'number', default: def, min, max, desc, ...x }), int = (def, min, max, desc, x = {}) => ({ type: 'integer', default: def, min, max, desc, ...x });
 const seeded = (s) => () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
 
+// ---- the radial bundle (two Library items over one recipe)
+const bundleOf = (library, name, words, roles) => {
+  const PRESETS = Object.fromEntries(Object.entries(LBUNDLE_PRESETS).filter(([, p]) => p.component === library).map(([n, p]) => [n, { knobs: { ...p.knobs, ...(p.look ?? {}) }, about: p.words }]));
+  return { meta: { id: library.replace(/^component-/, ''), library, name, kind: 'component', words, tags: [...CORAL_TAGS, 'radial bundle'], realm: CORAL_REALM }, schema: LBUNDLE_WORDS, defaults: LBUNDLE_DEFAULTS, PRESETS, roles,
+    contract: { format: 'recipe-contract/1', reads: [], writes: [], knobs: 'schema', materials: { body: 'material-coral-look', blades: 'shader-pearl' }, parts: [], uses: ['shader-pearl'], size_m: [0.3, 6], detail: { far: null, low: null, mid: null, hero: 'build' } },
+    build: (knobs, { preview = false } = {}) => { const k = lbundleValidate({ ...LBUNDLE_DEFAULTS, ...knobs }); return bundleMeshes(preview ? lbundlePreview(k) : { lod: 0, ...k }); }, play: 'bundle' };
+};
 const LOOK_ROLES = { trunk: '#6f8f8a', limb: '#e9806d', tip: '#fcd8c8', ivory: '#f5f0e4', shade: '#c3d2cf', vein: '#a8c0cc', bark: '#8197a3', blush: '#d8958f' };
 
 // ---- the small meshes
@@ -29,6 +37,7 @@ const ring = (n, R, f) => Array.from({ length: n }, (_, i) => f(i, i === 0 ? 0 :
 const vertexMat = (H, rough) => ({ mat: new H.THREE.MeshStandardNodeMaterial({ vertexColors: true, roughness: rough, metalness: 0 }) });
 
 export const CORAL_ELEMENTS = {
+  'component-coral-tree-bundle': bundleOf('component-coral-tree-bundle', 'Coral tree bundle', 'The radial bundle (an L-system swept and fused into one skin): coral trees with lacy dendritic crowns, tendrils, seaweed ribbons and the pearl flame.', { ...LOOK_ROLES }),
   'component-glass-stone': { meta: { id: 'glass-stone', library: 'component-glass-stone', name: 'Glass stone', kind: 'component', words: 'River-worn glass: a pebble or a marble of coloured glass, clear or frosted, a bright rim where the light catches its edge.', tags: [...CORAL_TAGS, 'glass', 'stone'], realm: CORAL_REALM },
     schema: { ...GLASS_STONE_SCHEMA, ...DEFORM_KNOBS }, defaults: { ...GLASS_STONE_DEFAULTS, upLift: 0, upTwist: 0 }, PRESETS: GLASS_STONE_VARIATIONS, roles: { ...GLASS_TINTS },
     contract: { format: 'recipe-contract/1', reads: [], writes: [], knobs: 'schema', materials: { glass: 'material-glass-member' }, parts: [], uses: [], size_m: [0.02, 1.2], detail: { far: null, low: null, mid: 'instances', hero: 'build' } },
@@ -89,9 +98,10 @@ export function elementKnobs(el) {
 export async function playClientFor(H, id, o = {}) {
   const a = o.asset ?? null, pg = a?.playground?.from ? a.playground : null, srcId = pg?.from ?? id, el = coralElement(srcId); if (!el) return null; await el.load?.();   /* the living things' growth and panel come with the first one opened */
   const extra = { ...(o.extraPresets ?? {}) };
-  if (pg) extra[a.name] = { words: a.description ?? a.name, knobs: { ...(el.fromItem ? el.fromItem(pg.knobs ?? {}) : pg.knobs ?? {}) }, component: a.id };
+  if (pg) extra[a.name] = { words: a.description ?? a.name, knobs: { ...(el.fromItem ? el.fromItem(pg.knobs ?? {}) : pg.knobs ?? {}) }, component: a.id, panel: LBUNDLE_PRESETS[pg.preset]?.panel };
   let client;
-  {
+  if (el.play === 'bundle') client = (await import('./play-bundle.js')).bundleClient(H, { extraPresets: extra });
+  else {
     if (el.meta.library === 'component-glass-stone' && !H.glassMember) H.glassMember = (await import('../../materials/glass-member.js')).glassMember;
     client = (await import('./play-mesh.js')).meshClient(H, el, { component: el.meta.library, extraPresets: extra });
   }

@@ -22,6 +22,83 @@
   "element": "component-reef-maker"
  },
  {
+  "id": "coral-tree",
+  "group": "Makers",
+  "name": "Coral tree",
+  "line": "A braided trunk opening into a lacy crown, or tendrils, seaweed and a pearl flame",
+  "url": "/play.html?play=component-coral-tree-bundle",
+  "picture": "/pictures/coral-tree.webp",
+  "module": "/sdk/src/recipes/coral/index.js",
+  "export": "CORAL_ELEMENTS",
+  "element": "component-coral-tree-bundle"
+ },
+ {
+  "id": "weeping-tendril-willow",
+  "group": "Makers",
+  "name": "Weeping tendril willow",
+  "line": "A willow whose curtains are long sea-green tendrils with coral beads",
+  "url": "/play.html?play=component-hybrid-tree-weeping-tendril-willow",
+  "picture": "/pictures/weeping-tendril-willow.webp",
+  "module": "/sdk/src/recipes/hybrid/index.js",
+  "export": "HYBRID_ELEMENTS",
+  "element": "component-hybrid-tree-weeping-tendril-willow"
+ },
+ {
+  "id": "coral-tipped-spire",
+  "group": "Remix trees",
+  "name": "Coral-tipped spire",
+  "line": "A tall spire in a peach fur of cilia, a glowing bulb at every tip",
+  "url": "/play.html?play=component-hybrid-tree-coral-tipped-spire",
+  "picture": "/pictures/coral-tipped-spire.webp",
+  "module": "/sdk/src/recipes/hybrid/index.js",
+  "export": "HYBRID_ELEMENTS",
+  "element": "component-hybrid-tree-coral-tipped-spire"
+ },
+ {
+  "id": "beaded-fan",
+  "group": "Remix trees",
+  "name": "Beaded fan",
+  "line": "A flat ivory sea fan strung with pearls",
+  "url": "/play.html?play=component-hybrid-tree-beaded-fan",
+  "picture": "/pictures/beaded-fan.webp",
+  "module": "/sdk/src/recipes/hybrid/index.js",
+  "export": "HYBRID_ELEMENTS",
+  "element": "component-hybrid-tree-beaded-fan"
+ },
+ {
+  "id": "frilled-candelabra",
+  "group": "Remix trees",
+  "name": "Frilled candelabra",
+  "line": "Level arms with ruffled collars and a scalloped cup on every candle",
+  "url": "/play.html?play=component-hybrid-tree-frilled-candelabra",
+  "picture": "/pictures/frilled-candelabra.webp",
+  "module": "/sdk/src/recipes/hybrid/index.js",
+  "export": "HYBRID_ELEMENTS",
+  "element": "component-hybrid-tree-frilled-candelabra"
+ },
+ {
+  "id": "cilia-cloud",
+  "group": "Remix trees",
+  "name": "Cilia cloud",
+  "line": "A round teal crown whose tips are small glowing anemones",
+  "url": "/play.html?play=component-hybrid-tree-cilia-cloud",
+  "picture": "/pictures/cilia-cloud.webp",
+  "module": "/sdk/src/recipes/hybrid/index.js",
+  "export": "HYBRID_ELEMENTS",
+  "element": "component-hybrid-tree-cilia-cloud"
+ },
+ {
+  "id": "bulb-lantern",
+  "group": "Remix trees",
+  "name": "Bulb lantern",
+  "line": "Bowed ribs hung with ember tendrils, gold bulbs at the ends",
+  "url": "/play.html?play=component-hybrid-tree-bulb-lantern",
+  "picture": "/pictures/bulb-lantern.webp",
+  "module": "/sdk/src/recipes/hybrid/index.js",
+  "export": "HYBRID_ELEMENTS",
+  "element": "component-hybrid-tree-bulb-lantern"
+ },
+ {
   "id": "fluted-anemone",
   "group": "Anemones",
   "name": "Fluted anemone",

@@ -35,6 +35,13 @@ Every tool below that names an export answers the same way:
 
 - tideglass: Tideglass. A branching reef of fluted anemones, petal sails and curling filaments. `web/sdk/src/recipes/hybrid/index.js`, `HYBRID_ELEMENTS['component-hybrid-tree-tideglass']`
 - reef-maker: Reef maker. Grows anything that lives on the seabed, or a cross of two. `web/sdk/src/recipes/living/index.js`, `LIVING_ELEMENTS['component-reef-maker']`
+- coral-tree: Coral tree. A braided trunk opening into a lacy crown, or tendrils, seaweed and a pearl flame. `web/sdk/src/recipes/coral/index.js`, `CORAL_ELEMENTS['component-coral-tree-bundle']`
+- weeping-tendril-willow: Weeping tendril willow. A willow whose curtains are long sea-green tendrils with coral beads. `web/sdk/src/recipes/hybrid/index.js`, `HYBRID_ELEMENTS['component-hybrid-tree-weeping-tendril-willow']`
+- coral-tipped-spire: Coral-tipped spire. A tall spire in a peach fur of cilia, a glowing bulb at every tip. `web/sdk/src/recipes/hybrid/index.js`, `HYBRID_ELEMENTS['component-hybrid-tree-coral-tipped-spire']`
+- beaded-fan: Beaded fan. A flat ivory sea fan strung with pearls. `web/sdk/src/recipes/hybrid/index.js`, `HYBRID_ELEMENTS['component-hybrid-tree-beaded-fan']`
+- frilled-candelabra: Frilled candelabra. Level arms with ruffled collars and a scalloped cup on every candle. `web/sdk/src/recipes/hybrid/index.js`, `HYBRID_ELEMENTS['component-hybrid-tree-frilled-candelabra']`
+- cilia-cloud: Cilia cloud. A round teal crown whose tips are small glowing anemones. `web/sdk/src/recipes/hybrid/index.js`, `HYBRID_ELEMENTS['component-hybrid-tree-cilia-cloud']`
+- bulb-lantern: Bulb lantern. Bowed ribs hung with ember tendrils, gold bulbs at the ends. `web/sdk/src/recipes/hybrid/index.js`, `HYBRID_ELEMENTS['component-hybrid-tree-bulb-lantern']`
 - fluted-anemone: Fluted anemone. A fluted teal column, ridged feet and a crown of curling tentacles. `web/sdk/src/recipes/fluted-anemone.js`, `FLUTED_ELEMENT`
 - disc-anemone: Disc anemone. A giant disc on a gilled trunk, with a glowing rim and ribbons. `web/sdk/src/recipes/disc-anemone.js`, `DISC_ELEMENT`
 - anemone-real: Real species. Beadlet, snakelocks, plumose, dahlia, giant green and more. `web/sdk/src/recipes/alien-sheets/index.js`, `ALIEN_SHEET_ELEMENTS['component-anemone-real']`
