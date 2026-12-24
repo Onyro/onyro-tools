@@ -75,7 +75,7 @@ function build(knobs, T = null, S = null) {
     }
     M.ms += Math.round(performance.now() - t0);
   }
-  const capN = knobs.capTris > 0 ? knobs.capTris : flowOn(knobs) ? 150000 : 0;   /* a flow preset at the slider limits built 875k; 150k unless the caller sets one */
+  const capN = knobs.capTris > 0 ? knobs.capTris : flowOn(knobs) ? 150000 : 1200000;   /* a flow preset at the slider limits built 875k; 150k unless the caller sets one */
   if (capN > 0) { M.capped = capTris(M, capN, flowOn(knobs) ? { fixed: ['cards', 'skin'] } : undefined); M.tris = M.capped.to; }
   // reach: the farthest vertex from the root before any deform (the size Lift scales by, deform.js reachOf), for the playground's live Lift and Twist on the GPU
   return { M: { field: MESH(M.field), tubes: MESH(M.tubes), canopy: MESH(M.canopy), cards: MESH(M.cards), lace: MESH(M.lace), skin: MESH(M.skin), tris: M.tris, ms: M.ms, capped: M.capped ?? null, pillows: M.pillows, reach: reachOf([M.field, M.tubes, M.canopy]), avoided: M.avoided }, marks: marksOf(M) };

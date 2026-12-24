@@ -3,6 +3,8 @@
 Made by Anthony Kyriazis at [Onyro](https://onyro.com), standing on generous work by others.
 
 - [three.js](https://github.com/mrdoob/three.js) by the three.js authors, MIT licence. Draws everything here; the shadow cascades and mirrors follow its examples.
+- [meshoptimizer](https://github.com/zeux/meshoptimizer) by Arseny Kapoulkine, MIT licence. Thins and unpacks meshes; it comes with three.js.
+- [ktx-parse](https://github.com/donmccurdy/KTX-Parse) and [zstddec](https://github.com/donmccurdy/zstddec-wasm) by Don McCurdy, MIT licence. Read packed textures; they come with three.js.
 - [Burrow](https://github.com/ttillberg/codevember-2026) by Theo Tillberg, MIT licence. One small baked noise volume, read many times, behind the colour breakup.
 - [ProcThreeTree](https://github.com/SamG-Coder/ProcThreeTree) by SamG, MIT licence. The bark: joined limbs, young skin and carved depth.
 - [SmartImposter WebGPU](https://github.com/SamG-Coder/SmartImposter-WebGPU) by SamG, MIT licence. Trees in the distance that keep their depth.

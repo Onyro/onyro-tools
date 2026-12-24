@@ -16,7 +16,8 @@ await build({
 });
 await Promise.all(files.filter((f) => !code.includes(f)).map(async (f) => {
   const to = path.join(D, f); fs.mkdirSync(path.dirname(to), { recursive: true });
-  if (f.startsWith('vendor/') && f.endsWith('.js')) fs.writeFileSync(to, '/* three.js, MIT licence: /vendor/three/LICENSE */\n' + (await transform(fs.readFileSync(path.join(W, f), 'utf8'), { minify: true, format: 'esm', legalComments: 'none' })).code);
+  if (f.startsWith('vendor/') && f.endsWith('.js')) { const src = fs.readFileSync(path.join(W, f), 'utf8'), own = src.match(/^(?:\/\/.*\r?\n)+/)?.[0] ?? '';   /* a library that is not three.js's own keeps its notice */
+    fs.writeFileSync(to, (/copyright/i.test(own) ? own : '/* three.js, MIT licence: /vendor/three/LICENSE */\n') + (await transform(src, { minify: true, format: 'esm', legalComments: 'none' })).code); }
   else fs.copyFileSync(path.join(W, f), to);
 }));
 for (const f of ['LICENSE', 'CREDITS.md']) if (fs.existsSync(path.join(ROOT, f))) fs.copyFileSync(path.join(ROOT, f), path.join(D, f));

@@ -280,7 +280,7 @@ export function ringLayout(m, delta) {
  * half-disk that morphs into its own circle once its axis stands a radius clear of the seam plane, the seam's chord vertices shared. Returns { pos, nrm, idx, u, v, shade, veinMask, skinThick, rimDist, copy, tris }.
  */
 export function flowMeshes(B, o = {}) {
-  const K = B.K, lod = o.lod ?? 0, m = o.sides ?? [K.flowSides, 3, 3][lod] ?? 3, every = (B.capOn ? [1, 4, 8] : [1, 2, 4])[lod] ?? 4, mm = m % 2 ? m : m + 1, n = 2 * mm, skinOn = K.skin === '1' || K.skin === 1;
+  const K = B.K, lod = o.lod ?? 0, m = Math.round(o.sides ?? [K.flowSides, 3, 3][lod] ?? 3), every = (B.capOn ? [1, 4, 8] : [1, 2, 4])[lod] ?? 4, mm = m % 2 ? m : m + 1, n = 2 * mm, skinOn = K.skin === '1' || K.skin === 1;
   const live = B.chains.filter((c) => !c.dead && c.P.length >= 2), byId = new Map(); const nodeIn = new Map(), nodeOut = new Map();
   // working copies: samples thinned for the level, pass-through nodes joined
   const W = new Map(); for (const c of live) { const keep = []; for (let i = 0; i < c.P.length; i += every) keep.push(i); if (keep[keep.length - 1] !== c.P.length - 1) { if (c.P.length - 1 - keep[keep.length - 1] < every / 2 && keep.length > 2) keep[keep.length - 1] = c.P.length - 1; else keep.push(c.P.length - 1); }

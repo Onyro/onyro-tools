@@ -162,7 +162,7 @@ export const LBUNDLE_WORDS = {
   peel: { plain: 'limb peel', words: 'how long the first limbs run along the trunk before peeling off', range: [0, 1], group: 'flow', up: 'peeling limbs', down: 'sudden limbs' },
   lift: { plain: 'reach for light', words: 'how much every branch turns back toward the light as it grows', range: [0, 0.6], group: 'flow', up: 'reaching', down: 'wandering' },
   windSwirl: { plain: 'swirl', words: 'a twist in the settled wind, so the branches spiral', range: [0, 1], group: 'flow', up: 'swirling', down: 'still' },
-  canopy: { plain: 'crown', words: 'what grows at the branch ends: lace cards (the coral tree), soft melted pillows (the ivory fan tree), or bare branches (tendrils)', type: 'choice', options: [['cards', 'Lace'], ['pillows', 'Pillows'], ['none', 'Bare']], group: 'canopy', main: 0, named: { cards: 'lace crown', pillows: 'pillow crown', none: 'bare' } },
+  canopy: { plain: 'crown', words: 'what grows at the branch ends: lace cards (the coral tree), soft melted pillows, or bare branches (tendrils)', type: 'choice', options: [['cards', 'Lace'], ['pillows', 'Pillows'], ['none', 'Bare']], group: 'canopy', main: 0, named: { cards: 'lace crown', pillows: 'pillow crown', none: 'bare' } },
   seed: { plain: 'seed', words: 'the random seed: the same knobs, another tree', range: [1, 9999], int: true, group: 'seed' },
 };
 // the pillow knobs show while the crown is pillows, the cluster knobs sit in their group; tip size and density for the pillows (the same roles as the lace's)
