@@ -1,0 +1,12 @@
+{
+  "name": "onyro-tools",
+  "version": "1.0.0",
+  "description": "Open source WebGPU playgrounds that grow plants, anemones and stranger things",
+  "homepage": "https://tools.onyro.com",
+  "repository": "github:Onyro/onyro-tools",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "scripts": { "start": "node serve.mjs", "build": "node build.mjs", "take": "node take.mjs" },
+  "devDependencies": { "esbuild": "0.25.12" }
+}

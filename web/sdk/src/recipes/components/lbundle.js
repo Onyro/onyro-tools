@@ -1,0 +1,22 @@
+// left out of the open tools
+const none = async () => null;
+export const BAKE_BYTES_PER_TRI = none;
+export const LBUNDLE_DEFAULTS = {};
+export const LBUNDLE_GROUPS = [];
+export const LBUNDLE_PRESETS = {};
+export const LBUNDLE_STEPS = [];
+export const LBUNDLE_WORDS = {};
+export const PILLOW_CELLS_MAX = none;
+export const PILLOW_REF = none;
+export const bedPlacements = none;
+export const bladderAt = none;
+export const bundleMeshes = none;
+export const clusterMembers = none;
+export const flatLSystem = none;
+export const flatSplit = none;
+export const lbundlePreview = none;
+export const lbundleValidate = none;
+export const radialBundle = none;
+export const strandRole = none;
+export const systemKnobs = none;
+export const tendrilCurves = none;

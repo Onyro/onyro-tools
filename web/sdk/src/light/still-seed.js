@@ -1,0 +1,4 @@
+// still-seed.js: ONE uniform every noisy tap loop adds to its rotation, so the settle can accumulate them. Live it is 0 (the taps sit where they always did: the live picture does not change); while the camera rests still.js steps it by the golden ratio each folded frame, and the PCSS shadow taps (cascades.js), the depth of field and the AO of the post stack (post.js) land on different taps every frame: the running average then converges to the smooth penumbra, the clean blur and the clean AO instead of one frozen noise pattern. const seed = stillSeed(TSL) a float uniform node (0.. 1); add seed.mul(2 pi) to a rotation angle setStillSeed(v) (still.js)
+const KEY = Symbol.for('lens.stillSeed');
+export function stillSeed(TSL) { const g = globalThis; return (g[KEY] ??= { node: TSL.uniform(0) }).node; }
+export function setStillSeed(v) { const s = globalThis[KEY]; if (s && s.node.value !== v) s.node.value = v; }

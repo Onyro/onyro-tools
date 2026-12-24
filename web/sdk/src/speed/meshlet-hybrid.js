@@ -1,0 +1,26 @@
+// left out of the open tools
+const none = async () => null;
+export const ADMIT_PER_FRAME = none;
+export const BATCH_GROW = none;
+export const BATCH_GROW_MAX = none;
+export const BATCH_PACE = none;
+export const BATCH_STARVE_FRAMES = none;
+export const HYBRID = none;
+export const MESHLET_POLICY = none;
+export const RESIZE_GROW = none;
+export const batchHeadroom = none;
+export const batchPace = none;
+export const createAdmitPace = none;
+export const cullingCapacityOf = none;
+export const cullingNet = none;
+export const guardOcclusion = none;
+export const headroomCapacity = none;
+export const installMeshletHybrid = none;
+export const meshletLimits = none;
+export const meshletMaterialOk = none;
+export const meshletOn = none;
+export const meshletStats = none;
+export const nestedLods = none;
+export const plantOverrides = none;
+export const quietPrepare = none;
+export const sizeKeyedRecords = none;

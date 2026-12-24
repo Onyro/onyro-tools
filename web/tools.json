@@ -1,0 +1,244 @@
+[
+ {
+  "id": "tideglass",
+  "group": "Makers",
+  "name": "Tideglass",
+  "line": "A branching reef of fluted anemones, petal sails and curling filaments",
+  "url": "/play.html?play=component-hybrid-tree-tideglass",
+  "picture": "/pictures/tideglass.webp",
+  "module": "/sdk/src/recipes/hybrid/index.js",
+  "export": "HYBRID_ELEMENTS",
+  "element": "component-hybrid-tree-tideglass"
+ },
+ {
+  "id": "reef-maker",
+  "group": "Makers",
+  "name": "Reef maker",
+  "line": "Grows anything that lives on the seabed, or a cross of two",
+  "url": "/play.html?play=component-reef-maker",
+  "picture": "/pictures/reef-maker.webp",
+  "module": "/sdk/src/recipes/living/index.js",
+  "export": "LIVING_ELEMENTS",
+  "element": "component-reef-maker"
+ },
+ {
+  "id": "bottle-maker",
+  "group": "Makers",
+  "name": "Bottle maker",
+  "line": "Draws a bottle or jar from its profile curve, with your own label",
+  "url": "/play.html?play=family-bottle",
+  "picture": "/pictures/bottle-maker.webp",
+  "module": "/sdk/src/recipes/furniture/bottle.js"
+ },
+ {
+  "id": "clouds",
+  "group": "Makers",
+  "name": "Clouds",
+  "line": "Piled white clouds with real light through them",
+  "url": "/play.html?play=cloud-cumulus",
+  "picture": "/pictures/clouds.webp",
+  "module": "/sdk/src/light/clouds-cumulus.js"
+ },
+ {
+  "id": "fluted-anemone",
+  "group": "Anemones",
+  "name": "Fluted anemone",
+  "line": "A fluted teal column, ridged feet and a crown of curling tentacles",
+  "url": "/play.html?play=component-fluted-anemone",
+  "picture": "/pictures/fluted-anemone.webp",
+  "module": "/sdk/src/recipes/fluted-anemone.js",
+  "export": "FLUTED_ELEMENT",
+  "element": "component-fluted-anemone"
+ },
+ {
+  "id": "disc-anemone",
+  "group": "Anemones",
+  "name": "Disc anemone",
+  "line": "A giant disc on a gilled trunk, with a glowing rim and ribbons",
+  "url": "/play.html?play=component-disc-anemone",
+  "picture": "/pictures/disc-anemone.webp",
+  "module": "/sdk/src/recipes/disc-anemone.js",
+  "export": "DISC_ELEMENT",
+  "element": "component-disc-anemone"
+ },
+ {
+  "id": "anemone-real",
+  "group": "Anemones",
+  "name": "Real species",
+  "line": "Beadlet, snakelocks, plumose, dahlia, giant green and more",
+  "url": "/play.html?play=component-anemone-real",
+  "picture": "/pictures/anemone-real.webp",
+  "module": "/sdk/src/recipes/alien-sheets/index.js",
+  "export": "ALIEN_SHEET_ELEMENTS",
+  "element": "component-anemone-real"
+ },
+ {
+  "id": "anemone-alien",
+  "group": "Anemones",
+  "name": "Alien crosses",
+  "line": "26 alien anemones: cross any two, vary each by its seed",
+  "url": "/play.html?play=component-anemone-alien",
+  "picture": "/pictures/anemone-alien.webp",
+  "module": "/sdk/src/recipes/alien-sheets/index.js",
+  "export": "ALIEN_SHEET_ELEMENTS",
+  "element": "component-anemone-alien"
+ },
+ {
+  "id": "anemone-flower",
+  "group": "Anemones",
+  "name": "Anemone flower",
+  "line": "Curled magenta petals round beaded tendrils",
+  "url": "/play.html?play=component-alien-anemone-flower",
+  "picture": "/pictures/anemone-flower.webp",
+  "module": "/sdk/src/recipes/alien-sheets/index.js",
+  "export": "ALIEN_SHEET_ELEMENTS",
+  "element": "component-alien-anemone-flower"
+ },
+ {
+  "id": "filament-cup",
+  "group": "Anemones",
+  "name": "Filament cup",
+  "line": "A ridged teal disc in a ruff of salmon filaments",
+  "url": "/play.html?play=component-filament-cup",
+  "picture": "/pictures/filament-cup.webp",
+  "module": "/sdk/src/recipes/coral/index.js",
+  "export": "CORAL_ELEMENTS",
+  "element": "component-filament-cup"
+ },
+ {
+  "id": "coral-bloom",
+  "group": "Strange growth",
+  "name": "Coral bloom",
+  "line": "Ruffled petal blooms on a twisted stalk",
+  "url": "/play.html?play=component-coral-bloom",
+  "picture": "/pictures/coral-bloom.webp",
+  "module": "/sdk/src/recipes/coral/index.js",
+  "export": "CORAL_ELEMENTS",
+  "element": "component-coral-bloom"
+ },
+ {
+  "id": "siphon-colony",
+  "group": "Strange growth",
+  "name": "Bulbous siphon colony",
+  "line": "Ribbed onion bulbs on flowing green stalks",
+  "url": "/play.html?play=component-alien-siphon-colony",
+  "picture": "/pictures/siphon-colony.webp",
+  "module": "/sdk/src/recipes/alien-sheets/index.js",
+  "export": "ALIEN_SHEET_ELEMENTS",
+  "element": "component-alien-siphon-colony"
+ },
+ {
+  "id": "frilled-column",
+  "group": "Strange growth",
+  "name": "Frilled column",
+  "line": "A channelled blue column flaring into a beaded crown",
+  "url": "/play.html?play=component-alien-frilled-column",
+  "picture": "/pictures/frilled-column.webp",
+  "module": "/sdk/src/recipes/alien-sheets/index.js",
+  "export": "ALIEN_SHEET_ELEMENTS",
+  "element": "component-alien-frilled-column"
+ },
+ {
+  "id": "petal-fungus",
+  "group": "Strange growth",
+  "name": "Petal fungus",
+  "line": "White and lilac fan lobes glowing peach inside",
+  "url": "/play.html?play=component-alien-petal-fungus",
+  "picture": "/pictures/petal-fungus.webp",
+  "module": "/sdk/src/recipes/alien-sheets/index.js",
+  "export": "ALIEN_SHEET_ELEMENTS",
+  "element": "component-alien-petal-fungus"
+ },
+ {
+  "id": "wave-spire",
+  "group": "Strange growth",
+  "name": "Wave spire",
+  "line": "A tall wave of layered folds, teal to peach",
+  "url": "/play.html?play=component-alien-wave-spire",
+  "picture": "/pictures/wave-spire.webp",
+  "module": "/sdk/src/recipes/alien-sheets/index.js",
+  "export": "ALIEN_SHEET_ELEMENTS",
+  "element": "component-alien-wave-spire"
+ },
+ {
+  "id": "plants",
+  "group": "Plants",
+  "name": "All plants",
+  "line": "665 trees, shrubs, flowers, grasses and ferns",
+  "url": "/play.html?play=plants&preset=botany-tree-oak",
+  "picture": "/pictures/plants.webp",
+  "module": "/sdk/src/recipes/botany/index.js"
+ },
+ {
+  "id": "plants-trees",
+  "group": "Plants",
+  "name": "Trees",
+  "line": "Oak, olive, beech, cherry and the giants of the jungle",
+  "url": "/play.html?play=plants&preset=botany-tree-olive-ancient",
+  "picture": "/pictures/plants-trees.webp",
+  "module": "/sdk/src/recipes/botany/index.js"
+ },
+ {
+  "id": "plants-conifers",
+  "group": "Plants",
+  "name": "Conifers",
+  "line": "Pines, cypress, yew, spruce and fir",
+  "url": "/play.html?play=plants&preset=botany-tree-stone-pine",
+  "picture": "/pictures/plants-conifers.webp",
+  "module": "/sdk/src/recipes/botany/index.js"
+ },
+ {
+  "id": "plants-palms",
+  "group": "Plants",
+  "name": "Palms",
+  "line": "Coconut, date, fan and stilt palms, and cycads",
+  "url": "/play.html?play=plants&preset=botany-tree-date-palm",
+  "picture": "/pictures/plants-palms.webp",
+  "module": "/sdk/src/recipes/botany/index.js"
+ },
+ {
+  "id": "plants-shrubs",
+  "group": "Plants",
+  "name": "Shrubs and hedges",
+  "line": "Hedgerow, hillside and clipped garden shrubs",
+  "url": "/play.html?play=plants&preset=botany-tree-oleander",
+  "picture": "/pictures/plants-shrubs.webp",
+  "module": "/sdk/src/recipes/botany/index.js"
+ },
+ {
+  "id": "plants-climbers",
+  "group": "Plants",
+  "name": "Climbers",
+  "line": "Bougainvillea, wisteria, clematis, ivy and vines",
+  "url": "/play.html?play=plants&preset=botany-tree-honeysuckle-old",
+  "picture": "/pictures/plants-climbers.webp",
+  "module": "/sdk/src/recipes/botany/index.js"
+ },
+ {
+  "id": "plants-flowers",
+  "group": "Plants",
+  "name": "Flowers",
+  "line": "Wildflowers, garden flowers and pots",
+  "url": "/play.html?play=plants&preset=botany-flower-foxglove",
+  "picture": "/pictures/plants-flowers.webp",
+  "module": "/sdk/src/recipes/botany/index.js"
+ },
+ {
+  "id": "plants-grasses",
+  "group": "Plants",
+  "name": "Grasses and crops",
+  "line": "Meadow grasses, wheat, barley and oats",
+  "url": "/play.html?play=plants&preset=botany-flower-pampas",
+  "picture": "/pictures/plants-grasses.webp",
+  "module": "/sdk/src/recipes/botany/index.js"
+ },
+ {
+  "id": "plants-ferns",
+  "group": "Plants",
+  "name": "Ferns and mosses",
+  "line": "Ferns, tree ferns, mosses, lichens and mushrooms",
+  "url": "/play.html?play=plants&preset=botany-tree-sword-fern-lush",
+  "picture": "/pictures/plants-ferns.webp",
+  "module": "/sdk/src/recipes/botany/index.js"
+ }
+]

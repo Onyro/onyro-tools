@@ -1,0 +1,13 @@
+// library-play-plants-gallery.js: THE PLANTS GALLERY: library-play-gallery.js (the drawer every section shares) with the plants' ten types, their menus (place, season, height), words and posters. mountGallery({ data, current, type, onPick(entry), open }) as library-play-gallery.js; data: web/presets/plants-gallery.json
+import { mountGallery as mountSection } from './library-play-gallery.js';
+
+/** a calm poster where a plant has no picture yet: its place's sky and ground, its type's outline (the same size and framing as the pictures) */
+const HUE = { english: 205, mediterranean: 196, northern: 215, jungle: 160, garden: 200, farmland: 45, worlds: 300 };
+const SHAPE = { trees: 'M48 78 V58 M52 78 V58 M50 60 C28 60 26 34 44 32 C46 18 66 20 64 34 C78 38 72 60 50 60Z', conifers: 'M50 80 V70 M50 18 L68 70 H32Z', palms: 'M50 80 C48 62 52 48 50 36 M50 36 C40 24 28 28 24 38 M50 36 C60 24 72 28 76 38 M50 36 C44 20 36 16 30 18 M50 36 C56 20 64 16 70 18',
+  shrubs: 'M28 78 C20 60 36 50 46 54 C54 42 74 50 72 64 C80 72 72 78 72 78Z', climbers: 'M40 80 C60 66 36 54 54 42 C66 34 50 24 58 18', flowers: 'M50 80 V46 M50 46 m-9 0 a9 9 0 1 0 18 0 a9 9 0 1 0 -18 0', grasses: 'M50 80 C48 60 40 44 32 36 M50 80 C50 58 52 40 54 26 M50 80 C54 62 62 48 70 42',
+  ferns: 'M50 80 C40 60 28 52 18 52 M50 80 C50 56 48 40 44 28 M50 80 C60 60 72 52 82 52', understorey: 'M50 80 C30 72 24 50 34 38 C48 44 54 62 50 80 C56 60 66 50 78 50 C80 66 68 78 50 80Z', water: 'M20 70 H80 M34 70 V34 M46 70 V26 M58 70 V38 M70 70 V30' };
+const poster = (e) => { const h = HUE[e.place] ?? 200; return `<svg viewBox="0 0 100 75" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="100" height="75" fill="hsl(${h} 22% 34%)"/><rect y="60" width="100" height="15" fill="hsl(${h - 60} 16% 26%)"/><path d="${SHAPE[e.type] ?? SHAPE.trees}" transform="translate(9 -4) scale(.82)" fill="none" stroke="hsl(${h - 60} 30% 78%)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`; };
+
+export const MENU_W = { place: 98, season: 92, height: 92 };   /* three menus and a search on one row at 1280 */
+export const mountGallery = ({ data, ...o }) => mountSection({ ...o, data, title: 'Plants', placeholder: 'Search plants', hint: 'Plain words: old oak, Greek shrub, wheat', key: 'gl.plants.gallery', poster,
+  facets: [{ key: 'place', label: 'Place', list: data?.places ?? [], all: 'Any place', width: MENU_W.place }, { key: 'season', label: 'Season', list: data?.seasons ?? [], all: 'Any season', width: MENU_W.season }, { key: 'height', label: 'Height', list: data?.heights ?? [], all: 'Any height', width: MENU_W.height }] });

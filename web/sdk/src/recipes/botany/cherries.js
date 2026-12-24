@@ -1,0 +1,19 @@
+// cherries.js. @part job: the Japanese cherries in full bloom by name (Yoshino, weeping), and the cherry's own new shape, a Yoshino Records in grove/tree-habit.js, flowers in blossom-skin.js. In bloom whatever the season says: the crown is made of blossom; Bloom (bloomStage) takes it from bud over full to falling. Only with the new trees on (leaf-real.js LEAF.on): off, none of these names exists and every table is as it was. joinCherries(FORMS, LEVELS, NOW, OWN) the cherry's new shape, and that every carpet draws it (forms.js); before any table is aliased (lived.js) addCherries(SPECIES, ORDER) the named trees (species.js)
+const TAGS = ['cherry', 'prunus', 'sakura', 'japanese cherry', 'cherry blossom', 'blossom', 'spring', 'garden', 'japanese'];
+export const WHITE = '#fdf6f6', SHELL = '#f3a9c2';
+export const CHERRIES = {
+  'yoshino-cherry': { grove: 'yoshino', label: 'Yoshino cherry', height: 10, crownR: 7, colour: WHITE, tags: [...TAGS, 'yoshino', 'somei yoshino', 'white'], note: 'The cherry of the Japanese spring: a low vase of dark limbs under a cloud of nearly white blossom, before any leaf.' },
+  'weeping-cherry': { grove: 'shidare', label: 'Weeping cherry', height: 11, crownR: 7, colour: SHELL, tags: [...TAGS, 'shidare', 'shidarezakura', 'weeping', 'hanging', 'pink'], note: 'An old weeping cherry: curtains of long thin twigs hang nearly to the ground, in pink flower to their ends.' },
+};
+/** the floor under them, after the maple leaves of the forest floor (grove/understorey-litter.js litterPetals) */
+const FLOOR = { grove: 'litterPetals', label: 'Fallen cherry petals', flower: WHITE, tags: ['forest floor', 'litter', 'ground cover', 'petals', 'fallen petals', 'cherry petals', 'cherry', 'blossom', 'sakura', 'spring'], note: 'White cherry petals blown into drifts on the ground.' };
+export function joinCherries(FORMS, LEVELS, NOW, OWN) { OWN.cherry = { blossomColor: ['#f7cfdb', WHITE] }; FORMS.cherry = 'yoshino'; LEVELS.cherry = 5; if (!NOW.includes('cherry')) NOW.push('cherry'); }
+export function addCherries(SPECIES, ORDER) { const C = SPECIES.cherry; for (const [id, r] of Object.entries(CHERRIES)) { const { colour, ...o } = r; SPECIES[id] = { ...C, ...o, moss: 0.1, blossom: { ...C.blossom, color: colour, color2: '#ffffff', spring: false, always: 1 }, bloomed: true }; if (!ORDER.includes(id)) ORDER.push(id); }
+  const L = SPECIES['leaf-litter-maple']; SPECIES['petal-litter'] = { ...L, ...FLOOR, blossom: { ...L.blossom, color: WHITE, color2: WHITE } }; if (!ORDER.includes('petal-litter')) ORDER.push('petal-litter'); }
+/** the wood of them, beside the Cherry blossom wood as it was (carpet-layers.js FOREST_PRESETS) and what their members measure there */
+export const CHERRY_SIZE = { 'yoshino-cherry': 11, 'weeping-cherry': 11, 'petal-litter': 1 }, CHERRY_CROWN = { 'yoshino-cherry': 0.6, 'weeping-cherry': 0.55 };
+export const CHERRY_WOOD = { id: 'forest-cherry-bloom', name: 'Cherry blossom wood, full bloom', words: ['cherry blossom wood in full bloom', 'yoshino cherry wood', 'hanami', 'weeping cherries', 'white cherry blossom'], layers: [
+  { role: 'canopy', members: [{ id: 'yoshino-cherry', ratio: 0.85, asIs: true }, { id: 'weeping-cherry', ratio: 0.15, asIs: true }], density: 0.8, shade: 0.6 },
+  { role: 'ground', members: [{ id: 'grass', ratio: 1, asIs: true }], density: 0.8 }, { role: 'understorey', tag: 'litter', density: 0.2, mix: [{ id: 'petal-litter', ratio: 0.85, size: 1, crown: 1.15 }, { id: 'twig-litter', ratio: 0.15, size: 1, crown: 1.15 }] }] };
+/** with the new trees off a scene that has one of them shows today's cherry, not an oak; no menu lists it */
+export function hideCherries(SPECIES) { for (const id of [...Object.keys(CHERRIES), 'petal-litter']) Object.defineProperty(SPECIES, id, { value: SPECIES[id === 'petal-litter' ? 'leaf-litter-forest' : 'cherry'], enumerable: false, configurable: true, writable: true }); }

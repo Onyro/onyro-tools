@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Onyro Tools</title>
+<meta name="description" content="Open source playgrounds that grow plants, anemones and stranger things in your browser.">
+<meta name="theme-color" content="#0e0f12">
+<meta property="og:title" content="Onyro Tools"><meta property="og:description" content="Open source playgrounds that grow plants, anemones and stranger things in your browser."><meta property="og:type" content="website"><meta property="og:url" content="https://tools.onyro.com/"><meta property="og:image" content="https://tools.onyro.com/pictures/tideglass.webp">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/site.css">
+<script type="module" src="/home.js"></script>
+</head>
+<body class="home">
+<header class="top"><a class="mark" href="/">Onyro Tools</a><nav aria-label="Page"><a href="#ours">Variations</a><a href="#yours">Yours</a><a href="#credits">Credits</a><a href="https://github.com/Onyro/onyro-tools">GitHub</a></nav></header>
+<main>
+<section class="hero"><h1>Grow something nobody has seen</h1><p>Free, open source playgrounds for plants, anemones and stranger things.</p></section>
+<p class="notice slim" id="nogpu" hidden>This browser cannot draw the tools yet. A recent Chrome or Edge on a computer can, and so can Safari 26.</p>
+<div id="tools" aria-live="polite"></div>
+<section id="ours"><h2>Variations</h2><p class="line">Made by Anthony with these tools. Open one and take it further.</p><div class="pick" id="pick" role="group" aria-label="Show variations of"></div><div class="grid small" id="made"></div><button type="button" class="more" id="more" hidden>Show all</button></section>
+<section id="yours"><h2>Yours</h2><p class="line">What you save stays in this browser. Keep a file of it to be safe.</p><div class="grid small" id="mine"></div><div class="row"><button type="button" id="keep" hidden>Download as a file</button><button type="button" id="load">Load a file</button><input type="file" id="file" accept="application/json,.json" hidden><span id="said" role="status"></span></div></section>
+<section id="claude"><h2>For your Claude</h2><p class="line">Paste this into Claude Code and ask for the piece you want.</p><div class="copy"><code id="ask">Read https://tools.onyro.com/llms.txt, then add the Tideglass reef to my three.js scene.</code><button type="button" id="copy">Copy</button></div><p class="line"><a href="https://github.com/Onyro/onyro-tools">Get the code on GitHub</a>, MIT licence.</p></section>
+<section id="credits"><h2>Credits</h2><p class="line">Made by Anthony Kyriazis at <a href="https://onyro.com">Onyro</a>, standing on generous work by others.</p><ul class="credits" id="creditlist"></ul></section>
+</main>
+<noscript><p class="notice">These tools need JavaScript.</p></noscript>
+</body>
+</html>

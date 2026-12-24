@@ -1,0 +1,170 @@
+[
+ {
+  "name": "three.js",
+  "url": "https://github.com/mrdoob/three.js",
+  "by": "the three.js authors",
+  "licence": "MIT licence",
+  "what": "Draws everything here; the shadow cascades and mirrors follow its examples."
+ },
+ {
+  "name": "Burrow",
+  "url": "https://github.com/ttillberg/codevember-2026",
+  "by": "Theo Tillberg",
+  "licence": "MIT licence",
+  "what": "One small baked noise volume, read many times, behind the colour breakup."
+ },
+ {
+  "name": "ProcThreeTree",
+  "url": "https://github.com/SamG-Coder/ProcThreeTree",
+  "by": "SamG",
+  "licence": "MIT licence",
+  "what": "The bark: joined limbs, young skin and carved depth."
+ },
+ {
+  "name": "SmartImposter WebGPU",
+  "url": "https://github.com/SamG-Coder/SmartImposter-WebGPU",
+  "by": "SamG",
+  "licence": "MIT licence",
+  "what": "Trees in the distance that keep their depth."
+ },
+ {
+  "name": "Solstice",
+  "url": "https://github.com/SamG-Coder/solstice",
+  "by": "SamG",
+  "licence": "MIT licence",
+  "what": "How leaves are thinned with distance."
+ },
+ {
+  "name": "BakedVoxelLighting",
+  "url": "https://github.com/SamG-Coder/BakedVoxelLighting",
+  "by": "SamG",
+  "licence": "MIT licence",
+  "what": "Which plants like which ground."
+ },
+ {
+  "name": "ez-tree",
+  "url": "https://github.com/dgreenheck/ez-tree",
+  "by": "Daniel Greenheck",
+  "licence": "MIT licence",
+  "what": "The shape of a tree recipe, and keeping leaf area as detail drops."
+ },
+ {
+  "name": "Athenaion",
+  "url": "https://github.com/Leonxlnx/athenaion",
+  "by": "Leon Lin",
+  "licence": "MIT licence",
+  "what": "Cypress flames, leaf clusters, roof tiles, cloud light and tone."
+ },
+ {
+  "name": "tideglass-cove",
+  "url": "https://github.com/iamtechartist/tideglass-cove",
+  "by": "Techartist",
+  "licence": "MIT licence",
+  "what": "The creeping ground plants and light on the sea bed."
+ },
+ {
+  "name": "coastal-simulation",
+  "url": "https://github.com/iamtechartist/coastal-simulation",
+  "by": "Techartist",
+  "licence": "MIT licence",
+  "what": "Ideas for wet sand and foam."
+ },
+ {
+  "name": "threejs-grass-water-shaders",
+  "url": "https://github.com/boona13/threejs-grass-water-shaders",
+  "by": "boona13",
+  "licence": "MIT licence",
+  "what": "Grass blades that widen with distance."
+ },
+ {
+  "name": "Ultra-Water",
+  "url": "https://github.com/IanCadle/Ultra-Water",
+  "by": "Ian Cadle",
+  "licence": "MIT licence",
+  "what": "How waves break along a shore."
+ },
+ {
+  "name": "Clouds",
+  "url": "https://fragcoord.xyz/s/ciytgaml",
+  "by": "@freeborn",
+  "licence": "MIT licence",
+  "what": "The cauliflower towers of the cumulus clouds."
+ },
+ {
+  "name": "procedural-clouds-threejs",
+  "url": "https://github.com/CK42BB/procedural-clouds-threejs",
+  "by": "Kingsley",
+  "licence": "MIT licence",
+  "what": "Cloud noise and coverage."
+ },
+ {
+  "name": "ProceduralTerrains",
+  "url": "https://github.com/ZyFou/ProceduralTerrains",
+  "by": "ZyFou",
+  "licence": "MIT licence",
+  "what": "Cloud shadows."
+ },
+ {
+  "name": "Hash without sine",
+  "url": "https://www.shadertoy.com/view/4djSRW",
+  "by": "Dave Hoskins",
+  "licence": "MIT licence",
+  "what": "Steady random numbers on the graphics card."
+ },
+ {
+  "name": "threejs-silhouette-pom",
+  "url": "https://github.com/SkyeShark/threejs-silhouette-pom",
+  "by": "SkyeShark",
+  "licence": "MIT licence",
+  "what": "Stones with real relief."
+ },
+ {
+  "name": "rayzee",
+  "url": "https://github.com/atul-mourya/rayzee-renderer",
+  "by": "Atul Mourya",
+  "licence": "MIT licence",
+  "what": "The idea of local exposure."
+ },
+ {
+  "name": "three-stylized-water",
+  "url": "https://github.com/norio/three-stylized-water",
+  "by": "MatrixRex",
+  "licence": "MIT licence",
+  "what": "Ideas for water depth and edge foam."
+ },
+ {
+  "name": "poseidon",
+  "url": "https://github.com/owenyuwono",
+  "by": "owenyuwono",
+  "licence": "MIT licence",
+  "what": "Ideas for the look of open water."
+ },
+ {
+  "name": "Inigo Quilez",
+  "url": "https://iquilezles.org/articles/",
+  "by": "",
+  "licence": "Methods only",
+  "what": "Smooth joins, noise with slopes and biplanar mapping."
+ },
+ {
+  "name": "Poly Haven",
+  "url": "https://polyhaven.com",
+  "by": "Rob Tuytel, Rico Cilliers, Dario Barresi and others",
+  "licence": "CC0",
+  "what": "The ten stone photographs on walls and rocks."
+ },
+ {
+  "name": "FLUX.2 klein 4B",
+  "url": "https://huggingface.co/black-forest-labs/FLUX.2-klein-4B",
+  "by": "Black Forest Labs",
+  "licence": "Apache 2.0 model",
+  "what": "Painted the bark tiles from our own bark."
+ },
+ {
+  "name": "Inter",
+  "url": "https://rsms.me/inter/",
+  "by": "Rasmus Andersson",
+  "licence": "SIL Open Font Licence",
+  "what": "The typeface."
+ }
+]
