@@ -8,7 +8,7 @@ const { Fn, attribute, cameraPosition, clamp, color, cos, dot, exp, float, floor
 /** the day, the evening and the night of the meadow: sky, haze and sun together */
 export const LOOKS = {
   studio: { name: 'Day', top: '#2a6cc4', hor: '#c3def2', gnd: '#6d7f45', cloud: '#ffffff', cloudK: 0.75, glow: 0.35, key: 0xfff0d4, keyI: 3.5, sky: 0xbdd6f2, skyG: 0x8a9a58, hemiI: 1.75, fill: 0xc4d4f0, fillI: 0.25, rim: 0xfff4e6, rimI: 0.35, pos: [190, 165, 120], exp: 1 },
-  dusk: { name: 'Golden hour', top: '#4f82c8', hor: '#fad2ae', gnd: '#77703f', cloud: '#ffd9b4', cloudK: 0.7, glow: 0.7, key: 0xffcf9c, keyI: 3.5, sky: 0xb4c2e2, skyG: 0x8a9358, hemiI: 1.6, fill: 0xa8b0d8, fillI: 0.25, rim: 0xffc9a0, rimI: 0.5, pos: [-230, 82, -120], exp: 1 },
+  dusk: { name: 'Golden hour', top: '#4f82c8', hor: '#fad2ae', gnd: '#77703f', cloud: '#ffd9b4', cloudK: 0.7, glow: 0.7, key: 0xffcf9c, keyI: 3.5, sky: 0xb4c2e2, skyG: 0x8a9358, hemiI: 1.6, fill: 0xa8b0d8, fillI: 0.25, rim: 0xffc9a0, rimI: 0.5, pos: [-215, 96, 110], exp: 1 },
   night: { name: 'Night', top: '#0d1a3c', hor: '#48618f', gnd: '#1f2a2a', cloud: '#6b7fae', cloudK: 0.5, glow: 0.3, key: 0xb4c8ff, keyI: 2.6, sky: 0x6f8ac6, skyG: 0x2a3a3a, hemiI: 1.25, fill: 0x7a90d0, fillI: 0.35, rim: 0xcfdcff, rimI: 0.7, pos: [170, 190, 130], exp: 1.2 },
 };
 const step3 = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -57,7 +57,7 @@ export function createMeadow({ scene, env, ENV, phone = false }) {
     const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('aB', new THREE.Float32BufferAttribute(B, 4)); g.setAttribute('normal', new THREE.Float32BufferAttribute(P.map((_, i) => (i % 3 === 1 ? 1 : 0)), 3)); g.setIndex(I); return g;
   }
   const centreOf = (size) => U.eye.add(U.ahead.mul(size * 0.42)), holdOf = (p, size) => float(1).sub(smoothstep(0.34, 0.49, length(p.sub(centreOf(size))).div(size)));
-  function patch({ size, n, fine, arch, segs, spread, wide, tall, inner, blend = 0 }) {
+  function patch({ size, n, fine, arch, segs, spread, wide, tall, inner }) {
     const g = tuft(fine, arch, segs), side = Math.floor(Math.sqrt(n)), o = new Float32Array(side * side * 4); for (let i = 0; i < side * side; i++) { o[i * 4] = ((i % side) + rnd()) / side * size; o[i * 4 + 1] = (Math.floor(i / side) + rnd()) / side * size; o[i * 4 + 2] = rnd(); o[i * 4 + 3] = rnd(); }
     g.setAttribute('iO', new THREE.InstancedBufferAttribute(o, 4)); g.instanceCount = side * side;
     const m = new THREE.MeshStandardNodeMaterial({ roughness: 0.82, metalness: 0, side: THREE.DoubleSide }); m.name = 'meadow-grass-' + size;
@@ -72,12 +72,12 @@ export function createMeadow({ scene, env, ENV, phone = false }) {
       const gust = sin(dot(place, vec2(0.21, 0.13)).sub(time.mul(1.15)).add(sin(dot(place, vec2(-0.05, 0.08))).mul(1.7))).mul(0.5).add(0.5), flut = sin(time.mul(b.w.mul(1.6).add(1.3)).add(io.w.mul(40))).mul(0.06), sway = vec2(0.85, 0.5).mul(gust.mul(gust).mul(0.32).add(0.05).add(flut));
       const lean = dir.mul(mix(float(0.3), float(0.62), hi)).add(sway), bend = t.mul(t), w = float(wide).mul(hgt.div(0.34).max(0.3)).mul(mix(float(1), float(1.3), hi)).mul(float(1).sub(t.mul(t).mul(0.75))).mul(v.x).mul(smoothstep(0, 0.2, hold));
       const xz = place.add(lean.mul(bend).mul(len)).add(vec2(dir.y.negate(), dir.x).mul(w)), y = heightN(place).add(len.mul(t).mul(float(1).sub(dot(lean, lean).mul(bend).mul(0.32))));
-      const n0 = normalN(place), nn = normalize(n0.add(vec3(dir.x, 0, dir.y).mul(0.28)).add(vec3(dir.y.negate(), 0, dir.x).mul(v.x.mul(0.3)))); vN.assign(nn); vT.assign(t);
-      const lush = mix(mix(BASE, mix(COOL, MID, smoothstep(0.1, 0.5, tone)), smoothstep(0, 0.5, t)), TIP, smoothstep(0.3, 1, t).mul(tone.mul(0.6).add(0.25))), dry = smoothstep(0.86, 0.97, io.z.add(clump.mul(0.12))).mul(0.6).add(smoothstep(0.75, 1, t).mul(hi).mul(0.22)); vC.assign(mix(mix(lush, DRY, dry).mul(io.w.mul(0.24).add(0.88)).mul(mix(float(0.66), float(1.08), smoothstep(0, 0.6, t))), farN(tone), blend));   /* the far patches take the land's own colour, or their roots stand out as specks */
+      const n0 = normalN(place), nn = normalize(n0.add(vec3(dir.x, 0, dir.y).mul(0.28)).add(vec3(dir.y.negate(), 0, dir.x).mul(v.x.mul(0.3)))); vN.assign(nn); const away = smoothstep(3, 34, length(root.sub(U.eye))).mul(0.88).toVar(); vT.assign(t.mul(float(1).sub(away)));
+      const lush = mix(mix(BASE, mix(COOL, MID, smoothstep(0.1, 0.5, tone)), smoothstep(0, 0.5, t)), TIP, smoothstep(0.3, 1, t).mul(tone.mul(0.6).add(0.25))), dry = smoothstep(0.86, 0.97, io.z.add(clump.mul(0.12))).mul(0.6).add(smoothstep(0.75, 1, t).mul(hi).mul(0.22)); vC.assign(mix(mix(lush, DRY, dry).mul(io.w.mul(0.24).add(0.88)).mul(mix(float(0.66), float(1.08), smoothstep(0, 0.6, t))), farN(tone), away));   /* further off a blade takes the land's own colour, or its root stands out as a speck */
       return vec3(xz.x, y, xz.y);
     })();
     m.colorNode = vC; m.normalNode = transformNormalToView(normalize(vN));
-    m.emissiveNode = vC.mul(U.sunCol).mul(pow(max(dot(normalize(seen), U.sunDir), 0), 5)).mul(vT).mul(0.32 * (1 - blend));   /* the light through a blade, when you look towards the sun */
+    m.emissiveNode = vC.mul(U.sunCol).mul(pow(max(dot(normalize(seen), U.sunDir), 0), 5)).mul(vT).mul(0.32);   /* the light through a blade, when you look towards the sun */
     const mesh = new THREE.Mesh(g, m); mesh.name = 'meadow grass ground'; mesh.frustumCulled = false; mesh.receiveShadow = true; return mesh;
   }
   /** small wild flowers in drifts: six petals flat to the sky, white, butter and lilac, none close round a small plant */
@@ -96,9 +96,9 @@ export function createMeadow({ scene, env, ENV, phone = false }) {
     m.colorNode = vC; m.normalNode = transformNormalToView(vec3(0, 1, 0)); const mesh = new THREE.Mesh(g, m); mesh.name = 'meadow flowers ground'; mesh.frustumCulled = false; mesh.receiveShadow = true; return mesh;
   }
   const k = phone ? 0.4 : 1, patches = [ flowers({ size: 84, n: Math.round(14000 * k) }),
-    patch({ size: 16, n: 20000 * k, fine: 5, arch: 2, segs: 2, spread: 0.13, wide: 0.0042, tall: 1 }),
-    patch({ size: 84, n: 26000 * k, fine: 3, arch: 2, segs: 2, spread: 0.34, wide: 0.014, tall: 1.05, inner: 16, blend: 0.45 }),
-    patch({ size: 420, n: 22000 * k, fine: 3, arch: 1, segs: 1, spread: 1.7, wide: 0.075, tall: 1.1, inner: 84, blend: 0.88 }) ];
+    patch({ size: 16, n: 20000 * k, fine: 5, arch: 2, segs: 2, spread: 0.13, wide: 0.0052, tall: 1 }),
+    patch({ size: 84, n: 26000 * k, fine: 3, arch: 2, segs: 2, spread: 0.3, wide: 0.0105, tall: 1, inner: 16 }),
+    patch({ size: 420, n: 22000 * k, fine: 3, arch: 1, segs: 1, spread: 1.7, wide: 0.075, tall: 1.1, inner: 84 }) ];
   const group = new THREE.Group(); group.name = 'meadow ground'; group.add(landMesh, ...patches); scene.add(group); env.ground.visible = false;
 
   const dirV = new THREE.Vector3();

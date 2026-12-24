@@ -50,7 +50,7 @@ export async function sectionStage({ id, label, radius = 600, far = 2000, busy =
   controls.addEventListener('start', woke); for (const ev of ['pointerdown', 'wheel']) canvas.addEventListener(ev, woke, { passive: true });
   /* the window's free part: right of the panel, under the bar, left of the column, above the open gallery (the full view: all of it). The picture's middle moves there, so a tree stands whole in sight, foot and all */
   function freeRect() {
-    const W = innerWidth, H = innerHeight, box = (q) => { const r = document.querySelector(q)?.getBoundingClientRect(); return r && r.width > 1 && r.height > 1 ? r : null; }; if (clean) return { x: 0, y: 0, w: W, h: H }; if (W < 721) { const v = box('#lpview'); return { x: 0, y: 104, w: W, h: Math.max(160, (v?.top ?? H * 0.56) - 116) }; }
+    const W = innerWidth, H = innerHeight, box = (q) => { const r = document.querySelector(q)?.getBoundingClientRect(); return r && r.width > 1 && r.height > 1 ? r : null; }; if (clean) return { x: 0, y: 0, w: W, h: H }; if (W < 721) { const v = box('#lpview'); return { x: 0, y: 126, w: W, h: Math.max(160, (v?.top ?? H * 0.56) - 138) }; }
     const l = box('.pg, .lpanel'), t = { bottom: (box('.lpcol')?.bottom ?? 58) + 26 }, r = null /* the light is a small switch at the top: nothing stands on the right */, v = box('.bgal[data-open="true"]') ?? box('#lpview'), x0 = l && l.right < W * 0.45 ? l.right : 0, x1 = r && r.left > W * 0.55 ? r.left : W, y0 = t && t.bottom < H * 0.35 ? t.bottom : 0, y1 = v && v.top > H * 0.4 ? v.top : H; return { x: x0, y: y0, w: Math.max(200, x1 - x0), h: Math.max(160, y1 - y0) };
   }
   const mid = { x: 0, y: 0, tx: 0, ty: 0, n: 0, set: false };
