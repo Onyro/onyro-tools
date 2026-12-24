@@ -46,7 +46,7 @@ export function plantSections(recipe, params = {}, { knobs = {}, entry = null, s
   const T = TABLE[recipe] ?? SMALL, field = TABLE[recipe] != null, by = Object.fromEntries(SECTIONS.map((s) => [s.id, { ...s, rows: [], more: [] }])), skipped = [], text = [], orphans = [], order = Object.keys(T);
   if (recipe === 'botany-flower') by.crown.name = 'Flower';
   for (const [k, d] of Object.entries(knobs)) {
-    if (k === 'form' && field && !(recipe === 'botany-flower' ? hasFlowerForm(params.flower) : hasForm(params.species))) { skipped.push(k); continue; }   /* only a species drawn again has an old and a new shape */
+    if (k === 'form' && field) { skipped.push(k); continue; }   /* only a species drawn again has an old and a new shape */
     if (d.type === 'curve' || (field && NEVER.has(k)) || k === 'seed' || (EVER.has(entry?.type) && ['autumn', 'blossomAmount', 'blossomColor'].includes(k))) { skipped.push(k); continue; }
     const t = T[k], sid = t?.[0] ?? NAMED.find(([re]) => re.test(k))?.[1] ?? GROUP[String(d.group ?? '').toLowerCase()]; if (!sid || !by[sid]) { orphans.push(k); continue; }
     const essential = t ? !!t[1] : d.tier === 'essential' && !field, row = rowOf(k, d, params, t?.[2] ?? (d.plain && d.plain.length < 26 ? cap(d.plain) : words(k)), essential ? 'essential' : 'more'); if (!row) { text.push(k); continue; } if (k === 'form' && field) row.options = [['first', 'Old shape'], ['second', 'New shape']];
