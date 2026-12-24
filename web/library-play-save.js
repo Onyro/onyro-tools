@@ -32,6 +32,6 @@ export function playSaves({ A, anchor, stage }) {
         return done(await post(stage.path === 'preset' ? '/recipes/preset' : '/recipes/element', { ...body, family: i.source, update: o.id }, base), o); },
       undo: async (r) => { const u = await unsave(r, base); if (u.saved) { changed(r.id); await stage.undone?.(r); } return u; } });
   }
-  const menu = { save: { title: 'One more variation, under its own name: ready in Add, the brush, carpets and clusters (Ctrl+S)', run: () => run() } };
+  const menu = { save: { title: 'Keep this as your own variation, in this browser (Ctrl+S)', run: () => run() } };
   return { menu, run, forget: () => { last = null; } };
 }

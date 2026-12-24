@@ -54,7 +54,7 @@ async function answer(method, path, body) {
   if (path === '/recipes/label') return okThumb(body.data) ? { saved: true, id: 'label', url: body.data } : { saved: false, error: 'That picture could not be read' };
   if (path === '/palettes') return { palettes: [...DATA.palettes.values()] };
   if (path === '/library') return { assets: list().map(assetOf) };
-  if (method === 'GET' && path.startsWith('/library/')) { const id = decodeURIComponent(path.slice(9)), v = get(id); if (v) return assetOf(v); if (id === 'family-bottle') return { id, name: 'Bottle maker', category: 'recipe-preset' }; return !id.startsWith('mine-') ? null : await raw('/library/recipe-preset/' + path.slice(9) + '/asset.json').then((r) => (r.ok ? r.json() : null)).catch(() => null); }
+  if (method === 'GET' && path.startsWith('/library/')) { const id = decodeURIComponent(path.slice(9)), v = get(id); if (v) return assetOf(v); return !id.startsWith('mine-') ? null : await raw('/library/recipe-preset/' + path.slice(9) + '/asset.json').then((r) => (r.ok ? r.json() : null)).catch(() => null); }
   return null;
 }
 const raw = globalThis.fetch.bind(globalThis), reply = (o) => new Response(JSON.stringify(o), { status: o == null ? 404 : 200, headers: { 'content-type': 'application/json' } });

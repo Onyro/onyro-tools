@@ -22,24 +22,6 @@
   "element": "component-reef-maker"
  },
  {
-  "id": "bottle-maker",
-  "group": "Makers",
-  "name": "Bottle maker",
-  "line": "Draws a bottle or jar from its profile curve, with your own label",
-  "url": "/play.html?play=family-bottle",
-  "picture": "/pictures/bottle-maker.webp",
-  "module": "/sdk/src/recipes/furniture/bottle.js"
- },
- {
-  "id": "clouds",
-  "group": "Makers",
-  "name": "Clouds",
-  "line": "Piled white clouds with real light through them",
-  "url": "/play.html?play=cloud-cumulus",
-  "picture": "/pictures/clouds.webp",
-  "module": "/sdk/src/light/clouds-cumulus.js"
- },
- {
   "id": "fluted-anemone",
   "group": "Anemones",
   "name": "Fluted anemone",
@@ -161,18 +143,72 @@
   "element": "component-alien-wave-spire"
  },
  {
-  "id": "plants",
-  "group": "Plants",
-  "name": "All plants",
-  "line": "665 trees, shrubs, flowers, grasses and ferns",
-  "url": "/play.html?play=plants&preset=botany-tree-oak",
-  "picture": "/pictures/plants.webp",
+  "id": "tree-weeping-cherry",
+  "group": "Trees",
+  "name": "Weeping cherry",
+  "line": "Pink blossom pouring to the ground",
+  "url": "/play.html?play=plants&preset=botany-tree-weeping-cherry",
+  "picture": "/pictures/tree-weeping-cherry.webp",
+  "module": "/sdk/src/recipes/botany/index.js"
+ },
+ {
+  "id": "tree-yoshino-cherry",
+  "group": "Trees",
+  "name": "Yoshino cherry",
+  "line": "A white cloud of spring blossom",
+  "url": "/play.html?play=plants&preset=botany-tree-yoshino-cherry",
+  "picture": "/pictures/tree-yoshino-cherry.webp",
+  "module": "/sdk/src/recipes/botany/index.js"
+ },
+ {
+  "id": "tree-banyan",
+  "group": "Trees",
+  "name": "Banyan",
+  "line": "A wide jungle crown on its own hanging roots",
+  "url": "/play.html?play=plants&preset=botany-tree-banyan",
+  "picture": "/pictures/tree-banyan.webp",
+  "module": "/sdk/src/recipes/botany/index.js"
+ },
+ {
+  "id": "tree-oak-ancient",
+  "group": "Trees",
+  "name": "Ancient oak",
+  "line": "A broad old giant with heavy limbs",
+  "url": "/play.html?play=plants&preset=botany-tree-oak-ancient",
+  "picture": "/pictures/tree-oak-ancient.webp",
+  "module": "/sdk/src/recipes/botany/index.js"
+ },
+ {
+  "id": "tree-beech",
+  "group": "Trees",
+  "name": "Beech",
+  "line": "A full, round summer crown",
+  "url": "/play.html?play=plants&preset=botany-tree-beech",
+  "picture": "/pictures/tree-beech.webp",
+  "module": "/sdk/src/recipes/botany/index.js"
+ },
+ {
+  "id": "tree-strangler-fig",
+  "group": "Trees",
+  "name": "Strangler fig",
+  "line": "A tall jungle host trailing its roots",
+  "url": "/play.html?play=plants&preset=botany-tree-strangler-fig",
+  "picture": "/pictures/tree-strangler-fig.webp",
+  "module": "/sdk/src/recipes/botany/index.js"
+ },
+ {
+  "id": "tree-stone-pine-ancient",
+  "group": "Trees",
+  "name": "Ancient stone pine",
+  "line": "The umbrella of the Mediterranean",
+  "url": "/play.html?play=plants&preset=botany-tree-stone-pine-ancient",
+  "picture": "/pictures/tree-stone-pine-ancient.webp",
   "module": "/sdk/src/recipes/botany/index.js"
  },
  {
   "id": "plants-trees",
-  "group": "Plants",
-  "name": "Trees",
+  "group": "Trees",
+  "name": "All trees",
   "line": "Oak, olive, beech, cherry and the giants of the jungle",
   "url": "/play.html?play=plants&preset=botany-tree-olive-ancient",
   "picture": "/pictures/plants-trees.webp",
@@ -180,7 +216,7 @@
  },
  {
   "id": "plants-conifers",
-  "group": "Plants",
+  "group": "Trees",
   "name": "Conifers",
   "line": "Pines, cypress, yew, spruce and fir",
   "url": "/play.html?play=plants&preset=botany-tree-stone-pine",
@@ -189,11 +225,20 @@
  },
  {
   "id": "plants-palms",
-  "group": "Plants",
+  "group": "Trees",
   "name": "Palms",
   "line": "Coconut, date, fan and stilt palms, and cycads",
   "url": "/play.html?play=plants&preset=botany-tree-date-palm",
   "picture": "/pictures/plants-palms.webp",
+  "module": "/sdk/src/recipes/botany/index.js"
+ },
+ {
+  "id": "plants",
+  "group": "Plants",
+  "name": "All plants",
+  "line": "665 trees, shrubs, flowers, grasses and ferns",
+  "url": "/play.html?play=plants&preset=botany-tree-oak",
+  "picture": "/pictures/plants.webp",
   "module": "/sdk/src/recipes/botany/index.js"
  },
  {

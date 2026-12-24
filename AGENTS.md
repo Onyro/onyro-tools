@@ -35,8 +35,6 @@ Every tool below that names an export answers the same way:
 
 - tideglass: Tideglass. A branching reef of fluted anemones, petal sails and curling filaments. `web/sdk/src/recipes/hybrid/index.js`, `HYBRID_ELEMENTS['component-hybrid-tree-tideglass']`
 - reef-maker: Reef maker. Grows anything that lives on the seabed, or a cross of two. `web/sdk/src/recipes/living/index.js`, `LIVING_ELEMENTS['component-reef-maker']`
-- bottle-maker: Bottle maker. Draws a bottle or jar from its profile curve, with your own label. `web/sdk/src/recipes/furniture/bottle.js`
-- clouds: Clouds. Piled white clouds with real light through them. `web/sdk/src/light/clouds-cumulus.js`
 - fluted-anemone: Fluted anemone. A fluted teal column, ridged feet and a crown of curling tentacles. `web/sdk/src/recipes/fluted-anemone.js`, `FLUTED_ELEMENT`
 - disc-anemone: Disc anemone. A giant disc on a gilled trunk, with a glowing rim and ribbons. `web/sdk/src/recipes/disc-anemone.js`, `DISC_ELEMENT`
 - anemone-real: Real species. Beadlet, snakelocks, plumose, dahlia, giant green and more. `web/sdk/src/recipes/alien-sheets/index.js`, `ALIEN_SHEET_ELEMENTS['component-anemone-real']`
@@ -48,6 +46,13 @@ Every tool below that names an export answers the same way:
 - frilled-column: Frilled column. A channelled blue column flaring into a beaded crown. `web/sdk/src/recipes/alien-sheets/index.js`, `ALIEN_SHEET_ELEMENTS['component-alien-frilled-column']`
 - petal-fungus: Petal fungus. White and lilac fan lobes glowing peach inside. `web/sdk/src/recipes/alien-sheets/index.js`, `ALIEN_SHEET_ELEMENTS['component-alien-petal-fungus']`
 - wave-spire: Wave spire. A tall wave of layered folds, teal to peach. `web/sdk/src/recipes/alien-sheets/index.js`, `ALIEN_SHEET_ELEMENTS['component-alien-wave-spire']`
+- tree-weeping-cherry: Weeping cherry. Pink blossom pouring to the ground. `web/sdk/src/recipes/botany/index.js`, preset `botany-tree-weeping-cherry`
+- tree-yoshino-cherry: Yoshino cherry. A white cloud of spring blossom. `web/sdk/src/recipes/botany/index.js`, preset `botany-tree-yoshino-cherry`
+- tree-banyan: Banyan. A wide jungle crown on its own hanging roots. `web/sdk/src/recipes/botany/index.js`, preset `botany-tree-banyan`
+- tree-oak-ancient: Ancient oak. A broad old giant with heavy limbs. `web/sdk/src/recipes/botany/index.js`, preset `botany-tree-oak-ancient`
+- tree-beech: Beech. A full, round summer crown. `web/sdk/src/recipes/botany/index.js`, preset `botany-tree-beech`
+- tree-strangler-fig: Strangler fig. A tall jungle host trailing its roots. `web/sdk/src/recipes/botany/index.js`, preset `botany-tree-strangler-fig`
+- tree-stone-pine-ancient: Ancient stone pine. The umbrella of the Mediterranean. `web/sdk/src/recipes/botany/index.js`, preset `botany-tree-stone-pine-ancient`
 - plants: All plants. 665 trees, shrubs, flowers, grasses and ferns. `web/sdk/src/recipes/botany/index.js`
 
 `web/tools.json` has the same list as data. `web/variations.json` lists Anthony's saved variations: each one's `library/component/<id>/asset.json` has `playground.from` (the element), `playground.preset` and `playground.knobs`.

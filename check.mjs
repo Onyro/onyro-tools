@@ -1,5 +1,5 @@
 // check.mjs: opens tools one after another in a real browser and says whether each one drew, what it cost and what went wrong.
-//   node check.mjs --browser <module with openBrowser()> --out <folder> [--root dist] [--only tideglass,clouds] [--variations] [--save tideglass] [--size 1440x900]
+//   node check.mjs --browser <module with openBrowser()> --out <folder> [--root dist] [--only tideglass,tree-banyan] [--variations] [--save tideglass] [--size 1440x900]
 // Each tool leaves <id>.jpg (the whole page) and <id>-pic.jpg (only the stage). It stops at the first lost graphics device, or a frame over 1500 ms once a tool stands, and at a page that no longer answers.
 // The longest gap while opening is reported on its own: most of it is the page building geometry, not the card.
 import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath, pathToFileURL } from 'node:url';

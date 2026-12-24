@@ -15,7 +15,7 @@ import { isModelItem } from './library-play-parts.js';   /* an imported model (a
 import { say as SAY } from './app/say.js';
 import { paintLevelSet, PAINT_CARRY } from './library-play-paint.js';   /* the Saved line speaks from the one stack, not the bar */
 const CAVES = /^cave-system$/;   // the Cave tool has its own stage (web/library-play-cave.js)
-const CLOUDS = /^(cloud-cumulus|clouds-[a-z]+)$/;   // the Clouds tool has its own sky stage (web/library-play-clouds.js)
+const CLOUDS = /(?!)/;   // the Clouds tool has its own sky stage (web/library-play-clouds.js)
 const BUILDINGS = /^(family-building|buildings|settlement-.+|district-.+|family-villa(-[a-z]+)?|family-settlement|family-town)$/;   /* the Buildings section (?play=buildings&type=villas), and a settlement or district opens on it too; and the villa, settlement and town families (sdk/src/recipes/coral/playable.js sends them here) */
 const BLOSSOM = /^(family-blossom-river|blossom-[a-z0-9-]+)$/;
 const STRANDS = /^(family-strands|strands-[a-z0-9-]+)$/;   /* the strands stage (web/library-play-strands.js): mycelium webs and tendrils */

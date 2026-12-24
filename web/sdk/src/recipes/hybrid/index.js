@@ -375,10 +375,10 @@ function decorate(client) {
     const current=locks.has('Structure')?(lastSeed??k.seed):k.seed;
     input.value=String(current);
     const controls=document.createElement('div');
-    controls.style.cssText='display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px 4px;margin:9px 0;font-size:11px';
+    controls.className='rx-keep'; controls.style.cssText='display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px 4px;margin:9px 0;font-size:11px';
     const caption=document.createElement('span');
     caption.style.gridColumn='1/-1';
-    caption.textContent='Keep through New species, Grow, Vary and Cross';
+    caption.textContent='Keep';
     controls.append(caption);
     for(const name of Object.keys(traits)) {
       const label=document.createElement('label'), check=document.createElement('input');
