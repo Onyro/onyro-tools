@@ -42,6 +42,62 @@
   "module": "/sdk/src/recipes/components/lbundle.js"
  },
  {
+  "name": "Reef vault",
+  "line": "Arches of coral, one inside the next",
+  "url": "/play.html?play=component-coral-studio&preset=Reef%20vault",
+  "group": "Coral Studio",
+  "picture": "/pictures/coral-studio/reef-vault.webp"
+ },
+ {
+  "name": "Midnight vault",
+  "line": "The same arches after dark",
+  "url": "/play.html?play=component-coral-studio&preset=Midnight%20vault",
+  "group": "Coral Studio",
+  "picture": "/pictures/coral-studio/midnight-vault.webp"
+ },
+ {
+  "name": "Frost lattice",
+  "line": "Cold lace, open all the way through",
+  "url": "/play.html?play=component-coral-studio&preset=Frost%20lattice",
+  "group": "Coral Studio",
+  "picture": "/pictures/coral-studio/frost-lattice.webp"
+ },
+ {
+  "name": "Violet ruffles",
+  "line": "Folded like cloth in a slow current",
+  "url": "/play.html?play=component-coral-studio&preset=Violet%20ruffles",
+  "group": "Coral Studio",
+  "picture": "/pictures/coral-studio/violet-ruffles.webp"
+ },
+ {
+  "name": "Ember labyrinth",
+  "line": "Paths that never cross",
+  "url": "/play.html?play=component-coral-studio&preset=Ember%20labyrinth",
+  "group": "Coral Studio",
+  "picture": "/pictures/coral-studio/ember-labyrinth.webp"
+ },
+ {
+  "name": "Emerald silk",
+  "line": "Thin green sheets, lit from behind",
+  "url": "/play.html?play=component-coral-studio&preset=Emerald%20silk",
+  "group": "Coral Studio",
+  "picture": "/pictures/coral-studio/emerald-silk.webp"
+ },
+ {
+  "name": "Sun parasol",
+  "line": "A broad table that drinks the light",
+  "url": "/play.html?play=component-coral-studio&preset=Sun%20parasol",
+  "group": "Coral Studio",
+  "picture": "/pictures/coral-studio/sun-parasol.webp"
+ },
+ {
+  "name": "Coral candles",
+  "line": "Fingers reaching for the surface",
+  "url": "/play.html?play=component-coral-studio&preset=Coral%20candles",
+  "group": "Coral Studio",
+  "picture": "/pictures/coral-studio/coral-candles.webp"
+ },
+ {
   "id": "weeping-tendril-willow",
   "group": "Remix trees",
   "name": "Weeping tendril willow",
