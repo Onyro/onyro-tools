@@ -86,7 +86,7 @@ function tower(B, K, o) {
   const skin = (u, th, e) => {
     const t = u < ub ? 0 : (u - ub) / (1 - ub), thf = th + flow(u, th);
     const g = Math.pow(Math.abs(Math.sin(N * thf * 0.5)), 1 / (1 + K.ribSharp)), big = Math.pow(0.5 + 0.5 * Math.cos((N / 3) * thf + ph[2]), 1.3), life = 0.65 + 0.5 * Math.sin(th * 5 + u * 7 + ph[3]) * Math.sin(th * 2 - u * 5 + ph[4]);
-    const amp = (u < ub ? K.ribDepth : lerp(K.ribDepth, K.bulbRibDepth * 1.25, sstep(0, 0.22, t))) * (1 - 0.55 * e), body = u < ub ? 0 : Math.sin(Math.PI * clamp(t / tN, 0, 1));
+    const amp = (u < ub ? K.ribDepth : lerp(K.ribDepth, K.bulbRibDepth * 1.25, sstep(0, 0.22, t))) * (1 - 0.15 * e), body = u < ub ? 0 : Math.sin(Math.PI * clamp(t / tN, 0, 1));
     return (1 + amp * life * (g - 0.6) * 2) * (1 + K.bulbRibDepth * 0.9 * body * (big - 0.45)) * (1 + 0.045 * body * Math.sin(th * 2 + ph[5] + u * 4) + 0.03 * body * Math.sin(th * 3 - u * 6 + ph[0]));
   };
   const foot = (u, th) => { if (u >= footU) return 1; const e = Math.pow(1 - u / footU, 1.6), lobe = K.feet > 0 ? Math.pow(0.5 + 0.5 * Math.cos(K.feet * th + ph[2] + 0.5 * Math.sin(th * 2 + ph[3])), 1.4) : 1; return (1 - K.footDepth * 0.55 * e * (1 - Math.sqrt(lobe))) * (1 + 0.18 * e * Math.sin(th * 3 + ph[4])); };
@@ -100,9 +100,9 @@ function tower(B, K, o) {
   grid(B, rows, M, (k, j) => {
     const th = (j % M) / M * TAU;
     if (k <= S) { const u = k / S, t = u < ub ? 0 : (u - ub) / (1 - ub), e = u < ub ? 0 : open(t), r = smooth(u) * skin(u, th, e) * foot(u, th) * scal(e, th), part = W || (u < footU ? 0 : u < ub ? 1 : t < 0.8 ? 2 : 3);
-      return { p: put(u, r, th, up(e, th)), part, along: u, thick: u < ub * 0.9 ? 0.8 : lerp(0.42, 0.12, e), fs: Math.max(0.03, Math.PI * smooth(u) / N * (u < ub ? 2 : 3)), seed, u: j / M + flow(u, th) / TAU, v: u }; }
-    const q = k - S; if (q <= 1) return { p: put(1, (lipR - tw * 0.45) * scal(1, th), th, up(1, th) + tw * 0.55), part: W || 3, along: 1, thick: 0.1, fs: tw * 2, seed, u: j / M + flow(1, th) / TAU, v: 1 };
-    const g = (q - 1) / (T + 1), d = down(g), e = open(d.t); return { p: put(ub + (1 - ub) * d.t, d.r * scal(e, th) * (1 + 0.05 * Math.cos(N * 0.5 * th) * (1 - g)), th, up(e, th)), part: W || 3, along: 1 + g, thick: 0.35, fs: mr, seed, u: j / M + flow(1, th) / TAU, v: 1 - g * 0.3 };
+      return { p: put(u, r, th, up(e, th)), part, along: u, thick: u < ub * 0.9 ? 0.85 : lerp(0.62, 0.46, e), fs: Math.max(0.03, Math.PI * smooth(u) / N * (u < ub ? 2 : 3)), seed, u: j / M + flow(u, th) / TAU, v: u }; }
+    const q = k - S; if (q <= 1) return { p: put(1, (lipR - tw * 0.45) * scal(1, th), th, up(1, th) + tw * 0.55), part: W || 3, along: 1, thick: 0.42, fs: tw * 2, seed, u: j / M + flow(1, th) / TAU, v: 1 };
+    const g = (q - 1) / (T + 1), d = down(g), e = open(d.t); return { p: put(ub + (1 - ub) * d.t, d.r * scal(e, th) * (1 + 0.05 * Math.cos(N * 0.5 * th) * (1 - g)), th, up(e, th)), part: W || 3, along: 1 + g, thick: 0.55, fs: mr, seed, u: j / M + flow(1, th) / TAU, v: 1 - g * 0.3 };
   }, { wrap: true, pole: F[S].T });
   return { frame, smooth, skin, mr, ub, Rb };
 }
@@ -112,9 +112,9 @@ function spout(B, K, t, th, o) {
   const sp = spineBezier(at(R0 * 0.55, -h * 0.2), at(R0 * 1.0, 0), at(R0 + h * 0.62, h * 0.12), at(R0 + h * 0.72, h * 0.85), o.rings), F = frames(sp), S = sp.length - 1, T = Math.max(3, o.throat >> 1), tw = r * 0.14, pet = 5, lipR = r * (1.25 + 0.7 * K.lip);
   const petal = (a) => Math.cos(pet * a + o.ph) + 0.35 * Math.cos(11 * a + o.ph * 2), M = o.sides, W = o.part ?? 0;
   grid(B, S + 1 + T, M, (k, j) => {
-    const a = (j % M) / M * TAU, inn = k > S, g = inn ? (k - S) / (T + 1) : 0, u = inn ? 1 - g * 0.7 : k / S, e = sstep(0.7, 1, u), f1 = F[Math.round(u * S)], rib = 1 + 0.05 * Math.pow(Math.abs(Math.sin(a * o.ribs * 0.5)), 0.6) * (1 - e * 0.6);
+    const a = (j % M) / M * TAU, inn = k > S, g = inn ? (k - S) / (T + 1) : 0, u = inn ? 1 - g * 0.7 : k / S, e = sstep(0.7, 1, u), f1 = F[Math.round(u * S)], rib = 1 + 0.07 * Math.pow(Math.abs(Math.sin(a * o.ribs * 0.5)), 0.6);
     let R = lerp(r * lerp(2.1, 1, sstep(0, 0.45, u)), lipR, e * e) * rib; if (inn) R = Math.max(1e-4, (R - tw) * Math.sqrt(Math.max(0, 1 - Math.pow(g, 4)))); R *= 1 + e * K.lip * 0.16 * petal(a); const l = r * K.lip * e * e * (0.35 * petal(a) - 0.2);
-    return { p: [0, 1, 2].map((i) => f1.p[i] + f1.N[i] * Math.cos(a) * R + f1.B[i] * Math.sin(a) * R + f1.T[i] * l), part: W || (u < 0.45 && !inn ? 2 : 3), along: inn ? 1 + g : lerp(t.ub + (1 - t.ub) * 0.62, 1, u), thick: inn ? 0.35 : lerp(0.4, 0.12, e), fs: r, seed: o.seed, u: j / M, v: u };
+    return { p: [0, 1, 2].map((i) => f1.p[i] + f1.N[i] * Math.cos(a) * R + f1.B[i] * Math.sin(a) * R + f1.T[i] * l), part: W || (u < 0.45 && !inn ? 2 : 3), along: inn ? 1 + g : lerp(t.ub + (1 - t.ub) * 0.62, 1, u), thick: inn ? 0.55 : lerp(0.62, 0.46, e), fs: r, seed: o.seed, u: j / M, v: u };
   }, { wrap: true, pole: F[S].T });
 }
 
@@ -133,9 +133,9 @@ export function siphonMesh(K0, level = 0) {
     const t = tower(B, K, { sp, len, Di, rs, rf, ub, footU, wU: ub * K.waistAt, M, N, seed, ph, throat: LV.throat });
     if (K.spout > 0) spout(B, K, t, ph[0] + (i ? 2.1 : 0), { rings: Math.max(6, LV.throat), throat: LV.throat, sides: Math.max(8, Math.round(M * 0.4)), ribs: 18, ph: ph[3], seed });
     /* the collar: a ruffled sheet that hangs from under the bulb, its waves growing to the rim */
-    if (K.collar > 0) { const f0 = t.frame(ub * 0.97), r0 = t.smooth(ub * 0.97) * 0.9, w = Di * (0.1 + 0.2 * K.collar), nW = 9 + Math.round(R() * 4), q = R() * TAU, cM = Math.max(18, Math.round(M * 1.2)), cS = LV.frill * 2;
-      slab(B, cS, cM, (k, j) => { const v = k / cS, a = (j % cM) / cM * TAU, wv = Math.sin(nW * a + q) + 0.45 * Math.sin((nW * 2 + 1) * a + q * 2.3), r = r0 + w * (v * (1 - 0.12 * v) + 0.1 * v * v * Math.sin(3 * a + q)), l = -w * 0.55 * v * v + w * 0.26 * K.collar * Math.pow(v, 1.5) * wv + w * 0.12 * Math.sin(Math.PI * v);
-        return { p: [0, 1, 2].map((x) => f0.p[x] + f0.N[x] * Math.cos(a) * r + f0.B[x] * Math.sin(a) * r + f0.T[x] * l), t: Math.max(0.004 * Di, 0.03 * Di * (1 - 0.8 * v)), part: 6, along: v, thick: lerp(0.4, 0.08, v), fs: w * 0.4, seed, u: j / cM, v }; }, { wrap: true, pole: f0.T }); }
+    if (K.collar > 0) { const f0 = t.frame(ub * 0.97), r0 = t.smooth(ub * 0.97) * 0.9, w = Di * (0.1 + 0.2 * K.collar), nW = 9 + Math.round(R() * 4), q = R() * TAU, cM = Math.max(18, Math.round(M * 1.6)), nP = Math.floor(cM / 5), cS = LV.frill * 2;
+      slab(B, cS, cM, (k, j) => { const v = k / cS, a = (j % cM) / cM * TAU, wv = Math.sin(nW * a + q) + 0.45 * Math.sin((nW * 2 + 1) * a + q * 2.3), r = r0 + w * (v * (1 - 0.12 * v) + 0.1 * v * v * Math.sin(3 * a + q)), l = -w * 0.55 * v * v + w * 0.26 * K.collar * Math.pow(v, 1.5) * wv + w * 0.12 * Math.sin(Math.PI * v) + w * 0.035 * Math.sqrt(v) * (Math.pow(Math.abs(Math.sin(nP * a * 0.5 + 0.5 * Math.sin(3 * a + q))), 0.7) - 0.6);   /* fine pleats run out to the rim */
+        return { p: [0, 1, 2].map((x) => f0.p[x] + f0.N[x] * Math.cos(a) * r + f0.B[x] * Math.sin(a) * r + f0.T[x] * l), t: Math.max(0.004 * Di, 0.03 * Di * (1 - 0.8 * v)), part: 6, along: v, thick: lerp(0.7, 0.44, v), fs: w * 0.12, seed, u: j / cM, v }; }, { wrap: true, pole: f0.T }); }
     towers.push({ b, rf, Hi, ub, len });
   }
   // ---- the base: soft masses round the feet, crowded with round buds
@@ -147,7 +147,7 @@ export function siphonMesh(K0, level = 0) {
     /* the buds sit on the mound itself: a point of its skin, a little out along its normal */
     const n = LV.bud ? Math.round(K.buds * 210) : 0, r0 = Math.min(s, rz) * 0.13, W1 = LV.mSegs + 1; for (let b = 0; b < n; b++) {
       const q = Math.sqrt((b + 0.5) / n), y = Math.min(LV.mRings - 1.001, Math.asin(q) * 2 / Math.PI * LV.mRings), x = (((b * 0.381966 + 0.04 * Q()) % 1) * LV.mSegs), k = Math.floor(y), j = Math.floor(x), fy = y - k, fx = x - j, at = (A) => [0, 1, 2].map((q3) => { const g = (kk, jj) => A[(v0 + kk * W1 + jj) * 3 + q3]; return lerp(lerp(g(k, j), g(k, j + 1), fx), lerp(g(k + 1, j), g(k + 1, j + 1), fx), fy); });
-      const p = at(B.pos), nn = at(B.nrm), r = r0 * (0.35 + 1.15 * Math.pow(Q(), 3)) * (1.2 - 0.6 * q); G.push({ p: [p[0] + nn[0] * r * 0.4, p[1] + nn[1] * r * 0.4, p[2] + nn[2] * r * 0.4], r, squash: 0.95 + 0.4 * Q(), part: 7, seed: Q(), thick: 0.35 }); }
+      const p = at(B.pos), nn = at(B.nrm), r = r0 * (0.35 + 1.15 * Math.pow(Q(), 3)) * (1.2 - 0.6 * q); G.push({ p: [p[0] + nn[0] * r * 0.4, p[1] + nn[1] * r * 0.4, p[2] + nn[2] * r * 0.4], r, squash: 0.95 + 0.4 * Q(), part: 7, seed: Q(), thick: 0.55 }); }
   }
   if (LV.bud && G.length) beads(B, G, { rings: LV.bud[0], segs: LV.bud[1] });
   // ---- the young: the same tower, small, round the base's edge
@@ -161,12 +161,12 @@ export function siphonMesh(K0, level = 0) {
   const m = finish(B, (v, c) => {
     let C, o = 1; const p = c.part, u = c.along, g0 = towers[0]?.ub ?? 0.6, gA = g0 * K.gradientAt;
     if (p <= 3 || p === 5) {
-      const young = p === 5, a = young ? 0.1 : 0, w0 = young ? 0.15 : gA * 0.72, w1 = young ? 0.55 : Math.min(0.98, gA + (1 - g0) * 0.42), t = clamp((u - g0) / (1 - g0), 0, 1);
-      C = u < w0 ? mix3(cSB, cS, sstep(0, w0, u)) : mix3(cS, young ? mix3(cO, cBu, 0.35) : cBu, sstep(w0, w1, u)); C = mix3(C, cT, 0.7 * sstep(0.55, 0.98, t) + a * 0);
+      const young = p === 5, w0 = young ? 0.15 : gA * 0.72, w1 = young ? 0.55 : Math.min(0.98, gA + (1 - g0) * 0.42), t = clamp((u - g0) / (1 - g0), 0, 1);
+      C = u < w0 ? mix3(cSB, cS, sstep(0, w0, u)) : mix3(cS, young ? mix3(cO, cBu, 0.35) : cBu, sstep(w0, w1, u)); C = mix3(C, cT, 0.2 * sstep(0.3, 0.8, t) + 0.42 * sstep(0.9, 1, t));
       if (u > 1) C = mix3(mix3(cBu, cT, 0.3), cThroat, sstep(1.02, 1.32, u));
       else { const valley = mix3(cV, cDeep, sstep(w0, w1, u)); C = curvShade(C, c.curv, valley, K.curvShade, 0.55); if (c.curv > 0 && u > w0) C = mix3(C, cT, K.curvShade * Math.min(1, c.curv) * 0.3); }
       o = u > 1 ? lerp(0.8, 0.12, sstep(1, 1.45, u)) : lerp(0.4, 1, sstep(0, H * (young ? 0.02 : 0.06), c.y)) * (1 - 0.5 * K.curvShade * Math.pow(Math.max(0, -c.curv), 1.2)) * (young ? 1 : 1 - 0.35 * sstep(0.12, 0, Math.abs(u - g0 * 0.93)) * (K.collar > 0 ? 1 : 0));
-    } else if (p === 6) { C = mix3(mix3(cS, cBu, 0.55), cT, sstep(0.25, 1, u)); C = curvShade(C, c.curv, cDeep, K.curvShade * 0.7, 0.4); o = lerp(0.45, 1, sstep(0, 0.6, u)); }
+    } else if (p === 6) { C = mix3(mix3(dim(cBu, 0.6), cBu, sstep(0, 0.5, u)), cT, 0.75 * sstep(0.55, 1, u)); C = curvShade(C, c.curv, cDeep, K.curvShade, 0.55); o = lerp(0.45, 1, sstep(0, 0.6, u)); }
     else if (p === 7) { const s = c.seed; C = mix3(mix3(cM, dim(cM, 0.45), 1 - sstep(0.1, 0.65, u)), s > 0.72 ? cO : cT, sstep(0.6, 1, u) * (0.25 + 0.6 * s)); o = lerp(0.3, 1, sstep(0.15, 0.8, u)); }
     else { C = curvShade(mix3(dim(cM, 0.6), cM, 0.5 * c.along), c.curv, mix3(cM, cV, 0.6), K.curvShade, 0.4); o = lerp(0.35, 0.8, sstep(0, H * 0.04, c.y)) * (1 - 0.45 * Math.max(0, -c.curv)); }
     const j = (c.seed - 0.5) * 0.16; return { c: [C[0] * (1 + j), C[1] * (1 - j * 0.35), C[2] * (1 - j * 0.6)], o };
