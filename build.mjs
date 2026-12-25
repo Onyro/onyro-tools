@@ -15,8 +15,8 @@ await build({
     b.onLoad({ filter: /\.js$/ }, rooted);
   } }],
 });
-/* the front page's worker has no import map: three is built into it */
-await build({ entryPoints: [path.join(W, 'grow-worker.js')], outfile: path.join(D, 'grow-worker.js'), bundle: true, format: 'esm', minify: true, target: 'es2022', legalComments: 'none', logLevel: 'warning', logOverride: { 'empty-import-meta': 'silent' }, banner: { js: '/* holds three.js, MIT licence: /vendor/three/LICENSE */' },
+/* the front page's worker has no import map, and the page a visitor downloads (piece.js) must stand alone: three is built into both */
+for (const f of ['grow-worker.js', 'piece.js']) await build({ entryPoints: [path.join(W, f)], outfile: path.join(D, f), bundle: true, format: 'esm', minify: true, target: 'es2022', legalComments: 'none', logLevel: 'warning', logOverride: { 'empty-import-meta': 'silent' }, banner: { js: '/* holds three.js, MIT licence: /vendor/three/LICENSE */' },
   plugins: [{ name: 'worker', setup(b) { const V = path.join(W, 'vendor/three/build/'); b.onResolve({ filter: /^three(\/webgpu)?$/ }, () => ({ path: V + 'three.webgpu.js' })); b.onResolve({ filter: /^three\/tsl$/ }, () => ({ path: V + 'three.tsl.js' })); b.onLoad({ filter: /worker\.js$|client\.js$/ }, rooted); b.onResolve({ filter: /^three\/addons\// }, (a) => ({ path: path.join(W, 'vendor/three/examples/jsm', a.path.slice(13)) })); b.onResolve({ filter: /^\// }, (a) => (a.kind === 'entry-point' ? undefined : { path: path.join(W, a.path) })); } }] });
 await Promise.all(files.filter((f) => !code.includes(f)).map(async (f) => {
   const to = path.join(D, f); fs.mkdirSync(path.dirname(to), { recursive: true });

@@ -1,0 +1,171 @@
+// download.js: takes the piece on the stage away as a file. The graphics card works out where every point really stands and what colour it is
+// (each point drawn to one pixel with the piece's own material), and that one bake is written as GLB, USDZ, PLY, OBJ or STL. The WebGPU page keeps the live material.
+import * as THREE from 'three/webgpu';
+import * as TSL from 'three/tsl';
+import { esc } from '/library-ui.js';
+
+export const FORMATS = [
+  ['glb', 'GLB', 'Blender, Houdini, Unity, Unreal, three.js'],
+  ['usdz', 'USDZ', 'AR on iPhone and iPad'],
+  ['ply', 'PLY', 'Points and colours, for 3D apps'],
+  ['obj', 'OBJ', 'Opens nearly everywhere'],
+  ['stl', 'STL', 'Shape only, 100 mm tall'],
+  ['html', 'WebGPU page', 'One file, still alive in the browser'],
+];
+const MADE = 'Made with tools.onyro.com', WIDE = 4096, MOST = 12e6;
+const enc = (s) => new TextEncoder().encode(s), srgb = (v) => Math.round(255 * Math.min(1, Math.max(0, v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055)));
+
+// ---- the bake
+const shown = (o, root) => { for (let p = o; p; p = p.parent) { if (!p.visible) return false; if (p === root) break; } return true; };
+export function meshesOf(root) {
+  const out = []; root.updateWorldMatrix(true, true);
+  root.traverse((o) => { if (!o.isMesh || !o.geometry?.attributes?.position || !shown(o, root) || o.userData?.fitSkip || /shadow|grid|ground|plinth/i.test(o.name || '')) return;
+    const g = o.geometry, n = o.isInstancedMesh ? o.count : g.isInstancedBufferGeometry ? (Number.isFinite(g.instanceCount) ? g.instanceCount : Math.min(...Object.values(g.attributes).filter((a) => a.isInstancedBufferAttribute || a.data?.isInstancedInterleavedBuffer).map((a) => a.count))) : 1; if (n > 0) out.push({ o, g, n }); });
+  return out;
+}
+/** one mesh's points, read back from the card: { P, N, C, R } in the world */
+async function points(renderer, camera, { o, g, n }) {
+  const V = g.attributes.position.count, all = V * n, h = Math.ceil(all / WIDE), src = Array.isArray(o.material) ? o.material[0] : o.material, { vec3, vec4, float } = TSL;
+  const geo = g.isInstancedBufferGeometry ? new THREE.InstancedBufferGeometry() : new THREE.BufferGeometry(); for (const [k, a] of Object.entries(g.attributes)) geo.setAttribute(k, a); if (g.isInstancedBufferGeometry) geo.instanceCount = n; geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e6);
+  const at = TSL.vertexIndex.add(TSL.instanceIndex.mul(V)).toUint(), x = float(at.mod(WIDE)).add(0.5).div(WIDE).mul(2).sub(1), y = float(1).sub(float(at.div(WIDE)).add(0.5).div(h).mul(2));
+  const made = [], target = new THREE.RenderTarget(WIDE, h, { type: THREE.FloatType, format: THREE.RGBAFormat, depthBuffer: false, samples: 0, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }); target.texture.colorSpace = THREE.NoColorSpace;
+  const base = src.colorNode ? vec4(src.colorNode).rgb : TSL.materialColor.rgb, glow = src.emissiveNode ? vec3(src.emissiveNode) : src.emissive ? TSL.materialEmissive : vec3(0), rough = src.roughnessNode ? float(src.roughnessNode) : float(src.roughness ?? 0.6);
+  async function read(out) {
+    const m = new THREE.MeshBasicNodeMaterial({ depthTest: false, depthWrite: false, side: THREE.DoubleSide, blending: THREE.NoBlending }); m.fog = false; m.toneMapped = false; m.vertexColors = src.vertexColors && !src.colorNode; if (src.color) m.color = src.color; m.map = src.map ?? null; m.emissive = src.emissive; m.emissiveIntensity = src.emissiveIntensity; m.emissiveMap = src.emissiveMap ?? null;
+    m.positionNode = src.positionNode ?? null; m.normalNode = src.normalNode ?? null; m.setupModelViewProjection = () => vec4(x, y, 0.5, 1); m.outputNode = out; made.push(m);
+    const q = o.isInstancedMesh ? new THREE.InstancedMesh(geo, m, n) : new THREE.Mesh(geo, m); if (o.isInstancedMesh) { q.instanceMatrix = o.instanceMatrix; q.instanceColor = o.instanceColor; } q.isPoints = true; q.userData = o.userData; q.frustumCulled = false; q.matrixAutoUpdate = q.matrixWorldAutoUpdate = false; q.matrix.copy(o.matrixWorld); q.matrixWorld.copy(o.matrixWorld);
+    const s = new THREE.Scene(); s.matrixWorldAutoUpdate = false; s.add(q); const was = renderer.getRenderTarget(), wasM = renderer.getMRT?.() ?? null, a = renderer.getClearAlpha(), sh = renderer.shadowMap.enabled; renderer.shadowMap.enabled = false; renderer.setMRT?.(null); renderer.setRenderTarget(target); renderer.setClearAlpha(0);
+    try { renderer.render(s, camera); } finally { renderer.setRenderTarget(was); renderer.setMRT?.(wasM); renderer.setClearAlpha(a); renderer.shadowMap.enabled = sh; }
+    return renderer.readRenderTargetPixelsAsync(target, 0, 0, WIDE, h);
+  }
+  try {
+    const p = await read(vec4(TSL.positionWorld, 1)), nn = await read(vec4(TSL.normalWorldGeometry, 1)), c = await read(vec4(base.max(0).add(glow.max(0).mul(0.6)), rough));
+    return { V, all, p, nn, c };
+  } finally { target.dispose(); for (const m of made) m.dispose(); }
+}
+/** the whole piece: [{ name, pos, nor, col (linear 0..1), idx, rough }], its foot at the middle of the floor */
+export async function bake({ renderer, camera, root }) {
+  const L = meshesOf(root), sum = L.reduce((s, m) => s + m.g.attributes.position.count * m.n, 0); if (!L.length) throw new Error('nothing stands on the stage yet'); if (sum > MOST) throw new Error('this one is too large to take away; try fewer leaves or branches');
+  const out = [], box = new THREE.Box3(), v = new THREE.Vector3();
+  for (const m of L) {
+    const { V, all, p, nn, c } = await points(renderer, camera, m), pos = new Float32Array(all * 3), nor = new Float32Array(all * 3), col = new Float32Array(all * 3); let rough = 0, seen = 0; const mean = [0, 0, 0];
+    for (let i = 0; i < all; i++) { let good = true; for (let k = 0; k < 3; k++) { pos[i * 3 + k] = p[i * 4 + k]; nor[i * 3 + k] = nn[i * 4 + k]; const x = c[i * 4 + k]; col[i * 3 + k] = x; if (!Number.isFinite(x)) good = false; } if (good) { for (let k = 0; k < 3; k++) mean[k] += (col[i * 3 + k] = Math.min(1, Math.max(0, col[i * 3 + k]))); rough += Number.isFinite(c[i * 4 + 3]) ? c[i * 4 + 3] : 0.6; seen++; } else col[i * 3] = NaN; }
+    for (let k = 0; k < 3; k++) mean[k] /= seen || 1; for (let i = 0; i < all; i++) if (Number.isNaN(col[i * 3])) for (let k = 0; k < 3; k++) col[i * 3 + k] = mean[k];
+    const ix = m.g.index?.array ?? null, r0 = m.g.drawRange, total = ix ? ix.length : V, from = Math.min(r0.start, total), to = Math.min(total, from + (Number.isFinite(r0.count) ? r0.count : total)), one = Math.floor((to - from) / 3), idx = new Uint32Array(one * 3 * m.n); let w = 0;
+    const flip = m.o.matrixWorld.determinant() < 0;
+    for (let q = 0; q < m.n; q++) for (let t = 0; t < one; t++) { const a = (ix ? ix[from + t * 3] : from + t * 3) + q * V, b = (ix ? ix[from + t * 3 + 1] : from + t * 3 + 1) + q * V, d = (ix ? ix[from + t * 3 + 2] : from + t * 3 + 2) + q * V;
+      const A = a * 3, B = b * 3, D = d * 3, ux = pos[B] - pos[A], uy = pos[B + 1] - pos[A + 1], uz = pos[B + 2] - pos[A + 2], vx = pos[D] - pos[A], vy = pos[D + 1] - pos[A + 1], vz = pos[D + 2] - pos[A + 2], area = (uy * vz - uz * vy) ** 2 + (uz * vx - ux * vz) ** 2 + (ux * vy - uy * vx) ** 2; if (!(area > 1e-24)) continue;
+      idx[w++] = a; idx[w++] = flip ? d : b; idx[w++] = flip ? b : d; }
+    if (!w) continue; const part = pack({ name: m.o.name || 'part', pos, nor, col, idx: idx.slice(0, w), rough: Math.min(1, Math.max(0.04, rough / (seen || 1))) }); for (let i = 0; i < part.pos.length; i += 3) box.expandByPoint(v.set(part.pos[i], part.pos[i + 1], part.pos[i + 2])); if (m.g.isInstancedBufferGeometry && m.o.material.positionNode) normals(part); out.push(part);
+  }
+  if (!out.length) throw new Error('nothing stands on the stage yet');
+  const mid = box.getCenter(new THREE.Vector3()); for (const g of out) { for (let i = 0; i < g.pos.length; i += 3) { g.pos[i] -= mid.x; g.pos[i + 1] -= box.min.y; g.pos[i + 2] -= mid.z; const l = Math.hypot(g.nor[i], g.nor[i + 1], g.nor[i + 2]) || 1; if (l > 0.5) { g.nor[i] /= l; g.nor[i + 1] /= l; g.nor[i + 2] /= l; } else { g.nor[i] = 0; g.nor[i + 1] = 1; g.nor[i + 2] = 0; } } }
+  out.size = box.getSize(new THREE.Vector3()); return out;
+}
+/** only the points a triangle uses */
+function pack(g) { const n = g.pos.length / 3, to = new Int32Array(n).fill(-1); let k = 0; for (let i = 0; i < g.idx.length; i++) { const a = g.idx[i]; if (to[a] < 0) to[a] = k++; g.idx[i] = to[a]; } if (k === n) { /* same count, maybe a new order */ } const P = new Float32Array(k * 3), N = new Float32Array(k * 3), C = new Float32Array(k * 3); for (let i = 0; i < n; i++) { const j = to[i]; if (j < 0) continue; for (let q = 0; q < 3; q++) { P[j * 3 + q] = g.pos[i * 3 + q]; N[j * 3 + q] = g.nor[i * 3 + q]; C[j * 3 + q] = g.col[i * 3 + q]; } } return { ...g, pos: P, nor: N, col: C }; }
+function normals(g) { const t = new THREE.BufferGeometry(); t.setAttribute('position', new THREE.BufferAttribute(g.pos, 3)); t.setIndex(new THREE.BufferAttribute(g.idx, 1)); t.computeVertexNormals(); g.nor = t.attributes.normal.array; }
+
+// ---- the writers
+export function glb(parts, name) {
+  const bin = [], views = [], acc = [], meshes = [], mats = []; let at = 0;
+  const put = (a, target) => { const b = new Uint8Array(a.buffer, a.byteOffset, a.byteLength); views.push({ buffer: 0, byteOffset: at, byteLength: b.length, target }); bin.push(b); at += b.length; const pad = (4 - (at % 4)) % 4; if (pad) { bin.push(new Uint8Array(pad)); at += pad; } return views.length - 1; };
+  parts.forEach((g, i) => { const n = g.pos.length / 3, lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; for (let k = 0; k < g.pos.length; k++) { const q = k % 3; if (g.pos[k] < lo[q]) lo[q] = g.pos[k]; if (g.pos[k] > hi[q]) hi[q] = g.pos[k]; }
+    const C = new Uint16Array(n * 4); for (let k = 0; k < n; k++) { for (let q = 0; q < 3; q++) C[k * 4 + q] = Math.round(g.col[k * 3 + q] * 65535); C[k * 4 + 3] = 65535; }
+    const a0 = acc.length; acc.push({ bufferView: put(g.pos, 34962), componentType: 5126, count: n, type: 'VEC3', min: lo, max: hi }, { bufferView: put(g.nor, 34962), componentType: 5126, count: n, type: 'VEC3' }, { bufferView: put(C, 34962), componentType: 5123, normalized: true, count: n, type: 'VEC4' }, { bufferView: put(g.idx, 34963), componentType: 5125, count: g.idx.length, type: 'SCALAR' });
+    mats.push({ name: `${name} ${i + 1}`, doubleSided: true, pbrMetallicRoughness: { baseColorFactor: [1, 1, 1, 1], metallicFactor: 0, roughnessFactor: +g.rough.toFixed(3) } }); meshes.push({ name: g.name, primitives: [{ attributes: { POSITION: a0, NORMAL: a0 + 1, COLOR_0: a0 + 2 }, indices: a0 + 3, material: i }] }); });
+  let J = enc(JSON.stringify({ asset: { version: '2.0', generator: MADE }, scene: 0, scenes: [{ name, nodes: [0] }], nodes: [{ name, children: meshes.map((_, i) => i + 1) }, ...meshes.map((m, i) => ({ name: m.name, mesh: i }))], meshes, materials: mats, accessors: acc, bufferViews: views, buffers: [{ byteLength: at }] })); const pad = (4 - (J.length % 4)) % 4; if (pad) { const q = new Uint8Array(J.length + pad).fill(32); q.set(J); J = q; }
+  return new Blob([new Uint32Array([0x46546c67, 2, 12 + 8 + J.length + 8 + at, J.length, 0x4e4f534a]), J, new Uint32Array([at, 0x004e4942]), ...bin], { type: 'model/gltf-binary' });
+}
+const count = (parts) => [parts.reduce((s, g) => s + g.pos.length / 3, 0), parts.reduce((s, g) => s + g.idx.length / 3, 0)];
+export function ply(parts, name) {
+  const [V, T] = count(parts), head = enc(`ply\nformat binary_little_endian 1.0\ncomment ${name}\ncomment ${MADE}\nelement vertex ${V}\n${['x', 'y', 'z', 'nx', 'ny', 'nz'].map((k) => 'property float ' + k).join('\n')}\n${['red', 'green', 'blue'].map((k) => 'property uchar ' + k).join('\n')}\nelement face ${T}\nproperty list uchar uint vertex_indices\nend_header\n`);
+  const a = new DataView(new ArrayBuffer(V * 27)), f = new DataView(new ArrayBuffer(T * 13)); let p = 0, q = 0, o = 0;
+  for (const g of parts) { for (let i = 0; i < g.pos.length; i += 3, p += 27) for (let k = 0; k < 3; k++) { a.setFloat32(p + k * 4, g.pos[i + k], true); a.setFloat32(p + 12 + k * 4, g.nor[i + k], true); a.setUint8(p + 24 + k, srgb(g.col[i + k])); } for (let i = 0; i < g.idx.length; i += 3, q += 13) { f.setUint8(q, 3); for (let k = 0; k < 3; k++) f.setUint32(q + 1 + k * 4, g.idx[i + k] + o, true); } o += g.pos.length / 3; }
+  return new Blob([head, a.buffer, f.buffer], { type: 'application/octet-stream' });
+}
+export function obj(parts, name) {
+  const out = [`# ${name}\n# ${MADE}\n# colours stand after each point (x y z r g b)\n`]; let o = 1, s = []; const push = (l) => { s.push(l); if (s.length > 20000) { out.push(s.join('\n') + '\n'); s = []; } }, n4 = (x) => +x.toFixed(4), n5 = (x) => +x.toFixed(5);
+  parts.forEach((g, j) => { push(`o ${g.name.replace(/\s+/g, '_')}_${j + 1}`); for (let i = 0; i < g.pos.length; i += 3) push(`v ${n5(g.pos[i])} ${n5(g.pos[i + 1])} ${n5(g.pos[i + 2])} ${n4(srgb(g.col[i]) / 255)} ${n4(srgb(g.col[i + 1]) / 255)} ${n4(srgb(g.col[i + 2]) / 255)}`); for (let i = 0; i < g.nor.length; i += 3) push(`vn ${n4(g.nor[i])} ${n4(g.nor[i + 1])} ${n4(g.nor[i + 2])}`);
+    for (let i = 0; i < g.idx.length; i += 3) { const a = g.idx[i] + o, b = g.idx[i + 1] + o, c = g.idx[i + 2] + o; push(`f ${a}//${a} ${b}//${b} ${c}//${c}`); } o += g.pos.length / 3; }); out.push(s.join('\n') + '\n'); return new Blob(out, { type: 'text/plain' });
+}
+/** Z up, 100 mm tall */
+export function stl(parts, name) {
+  const [, T] = count(parts), b = new DataView(new ArrayBuffer(84 + T * 50)), k = 100 / Math.max(1e-6, parts.size.y); enc(`${name}. ${MADE}`.replace(/^solid/i, 'Solid').slice(0, 79)).forEach((c, i) => { if (i < 80) b.setUint8(i, c); }); b.setUint32(80, T, true); let p = 84;
+  for (const g of parts) for (let i = 0; i < g.idx.length; i += 3, p += 50) { const v = [0, 1, 2].map((q) => { const a = g.idx[i + q] * 3; return [g.pos[a] * k, -g.pos[a + 2] * k, g.pos[a + 1] * k]; }), u = v[1].map((x, q) => x - v[0][q]), w = v[2].map((x, q) => x - v[0][q]), n = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]], l = Math.hypot(...n) || 1; n.map((x) => x / l).concat(...v).forEach((x, q) => b.setFloat32(p + q * 4, x, true)); }
+  return new Blob([b.buffer], { type: 'model/stl' });
+}
+/** fewer triangles for a phone: each part keeps its share of the most */
+async function lighter(parts, most) {
+  const [, T] = count(parts); if (T <= most) return parts; const { MeshoptSimplifier: S } = await import('three/addons/libs/meshopt_simplifier.module.js'); await S.ready;
+  const out = parts.map((g) => { const goal = Math.max(36, Math.floor((g.idx.length / 3) * (most / T)) * 3); let [idx] = S.simplify(g.idx, g.pos, 3, goal, 1, []); if (idx.length > goal * 1.15 && S.simplifySloppy) [idx] = S.simplifySloppy(g.idx, g.pos, 3, null, goal, 1); return pack({ ...g, idx: Uint32Array.from(idx) }); }); out.size = parts.size; return out;
+}
+/* AR viewers read colour from a picture only: every triangle has four pixels of its own in it, set so that the blend between its corners is exact */
+export async function usdz(parts0, name) {
+  const parts = await lighter(parts0, 160000), files = [], mats = [], geos = [];
+  for (let j = 0; j < parts.length; j++) {
+    const g = parts[j], T = g.idx.length / 3; let S = 64; while ((S / 2) ** 2 < T) S *= 2; const im = new ImageData(S, S), row = S / 2, st = new Array(T); im.data.fill(255);
+    for (let t = 0; t < T; t++) { const x = (t % row) * 2, y = Math.floor(t / row) * 2, c = [0, 1, 2].map((k) => { const a = g.idx[t * 3 + k] * 3; return [srgb(g.col[a]), srgb(g.col[a + 1]), srgb(g.col[a + 2])]; }), px = (X, Y, C) => { for (let k = 0; k < 3; k++) im.data[(Y * S + X) * 4 + k] = Math.min(255, Math.max(0, C[k])); };
+      px(x, y, c[0]); px(x + 1, y, c[1]); px(x, y + 1, c[2]); px(x + 1, y + 1, c[1].map((v, k) => v + c[2][k] - c[0][k])); const u = (X) => ((X + 0.5) / S).toFixed(6), v = (Y) => (1 - (Y + 0.5) / S).toFixed(6); st[t] = `(${u(x)},${v(y)}),(${u(x + 1)},${v(y)}),(${u(x)},${v(y + 1)})`; }
+    const cv = new OffscreenCanvas(S, S); cv.getContext('2d').putImageData(im, 0, 0); files.push([`textures/c${j}.png`, new Uint8Array(await (await cv.convertToBlob({ type: 'image/png' })).arrayBuffer())]);
+    const v3 = (a, d) => { const o = new Array(a.length / 3); for (let i = 0; i < o.length; i++) o[i] = `(${+a[i * 3].toFixed(d)},${+a[i * 3 + 1].toFixed(d)},${+a[i * 3 + 2].toFixed(d)})`; return o.join(','); };
+    const nor = new Float32Array(g.idx.length * 3); g.idx.forEach((a, i) => { for (let k = 0; k < 3; k++) nor[i * 3 + k] = g.nor[a * 3 + k]; });
+    geos.push(`def Mesh "Part${j}" ( prepend apiSchemas = ["MaterialBindingAPI"] ) {\nuniform bool doubleSided = 1\nuniform token subdivisionScheme = "none"\nint[] faceVertexCounts = [${new Array(T).fill(3).join(',')}]\nint[] faceVertexIndices = [${g.idx.join(',')}]\npoint3f[] points = [${v3(g.pos, 5)}]\nnormal3f[] normals = [${v3(nor, 3)}] ( interpolation = "faceVarying" )\ntexCoord2f[] primvars:st = [${st.join(',')}] ( interpolation = "faceVarying" )\nrel material:binding = </Piece/Looks/M${j}>\n}\n`);
+    mats.push(`def Material "M${j}" {\ntoken outputs:surface.connect = </Piece/Looks/M${j}/S.outputs:surface>\ndef Shader "S" {\nuniform token info:id = "UsdPreviewSurface"\ncolor3f inputs:diffuseColor.connect = </Piece/Looks/M${j}/T.outputs:rgb>\nfloat inputs:roughness = ${g.rough.toFixed(3)}\nfloat inputs:metallic = 0\ntoken outputs:surface\n}\ndef Shader "T" {\nuniform token info:id = "UsdUVTexture"\nasset inputs:file = @textures/c${j}.png@\ntoken inputs:sourceColorSpace = "sRGB"\ntoken inputs:wrapS = "clamp"\ntoken inputs:wrapT = "clamp"\nfloat2 inputs:st.connect = </Piece/Looks/M${j}/U.outputs:result>\nfloat3 outputs:rgb\n}\ndef Shader "U" {\nuniform token info:id = "UsdPrimvarReader_float2"\nstring inputs:varname = "st"\nfloat2 outputs:result\n}\n}\n`);
+  }
+  files.unshift(['piece.usda', enc(`#usda 1.0\n(\n  defaultPrim = "Piece"\n  metersPerUnit = 1\n  upAxis = "Y"\n  doc = "${name.replace(/["\\]/g, '')}. ${MADE}"\n)\ndef Xform "Piece" ( kind = "component" ) {\n${geos.join('')}def Scope "Looks" {\n${mats.join('')}}\n}\n`)]);
+  return new Blob([zip(files)], { type: 'model/vnd.usdz+zip' });
+}
+/** a plain zip, nothing squeezed, every file starting on a 64th byte, as USDZ asks */
+function zip(files) {
+  const T = new Uint32Array(256).map((_, n) => { for (let k = 0; k < 8; k++) n = n & 1 ? 0xedb88320 ^ (n >>> 1) : n >>> 1; return n >>> 0; }), crc = (b) => { let c = ~0; for (let i = 0; i < b.length; i++) c = T[(c ^ b[i]) & 255] ^ (c >>> 8); return ~c >>> 0; }; const out = [], dir = []; let at = 0;
+  const rec = (sig, len) => { const d = new DataView(new ArrayBuffer(len)); d.setUint32(0, sig, true); return d; }, add = (b) => { out.push(b instanceof DataView ? new Uint8Array(b.buffer) : b); at += b.byteLength; };
+  for (const [n, b] of files) { const name = enc(n), c = crc(b), off = at, bare = at + 30 + name.length + 4, pad = (64 - (bare % 64)) % 64, h = rec(0x04034b50, 30); h.setUint16(4, 20, true); h.setUint16(12, 33, true); h.setUint32(14, c, true); h.setUint32(18, b.length, true); h.setUint32(22, b.length, true); h.setUint16(26, name.length, true); h.setUint16(28, 4 + pad, true); add(h); add(name); const e = new DataView(new ArrayBuffer(4 + pad)); e.setUint16(0, 0x1986, true); e.setUint16(2, pad, true); add(e); add(b);
+    const d = rec(0x02014b50, 46); d.setUint16(4, 20, true); d.setUint16(6, 20, true); d.setUint16(14, 33, true); d.setUint32(16, c, true); d.setUint32(20, b.length, true); d.setUint32(24, b.length, true); d.setUint16(28, name.length, true); d.setUint32(42, off, true); dir.push(d, name); }
+  const start = at; for (const d of dir) add(d); const e = rec(0x06054b50, 22); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true); e.setUint32(12, at - start, true); e.setUint32(16, start, true); add(e);
+  const all = new Uint8Array(at); let p = 0; for (const b of out) { all.set(b, p); p += b.length; } return all;
+}
+
+// ---- the page that stays alive: the front page's own stage with this one piece, everything in the one file
+async function sourceOf() {
+  const L = window.LIBPLAY, st = L?.pg?.state; if (!st?.k) return null; const P = L.client?.presets?.[st.preset] ?? {}, first = P.component ?? L.asset?.id ?? L.id, from = L.asset?.playground?.from, { elementOf } = await import('/pieces.js');
+  for (const of of [from, first, L.id].filter(Boolean)) { try { const el = await elementOf(of); if (el.material && (el.geometry || el.geometryAsync)) return { of, knobs: st.k }; } catch { /* not one the stage can grow */ } } return null;
+}
+export async function page(src, name, parts) {
+  const r = await fetch('/piece.js'); if (!r.ok) throw new Error('the page could not be fetched'); const code = (await r.text()).replace(/<\/script/gi, '<\\/script').replace(/<!--/g, '<\\!--');
+  const m = [0, 0, 0]; let n = 0; for (const g of parts ?? []) for (let i = 0; i < g.col.length; i += 30) { for (let k = 0; k < 3; k++) m[k] += g.col[i + k]; n++; } const c = new THREE.Color(...m.map((v) => v / (n || 1))), h = c.getHSL({}); c.setHSL((h.h + 0.5) % 1, 0.45, 0.2);   /* the air: the colour across from the piece's own */
+  const data = JSON.stringify({ name, of: src.of, knobs: src.knobs, air: '#' + c.getHexString() }).replace(/</g, '\\u003c');
+  return new Blob([`<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<title>${esc(name)}</title>\n<!-- ${MADE}. MIT licence, three.js included (MIT). Source: https://github.com/Onyro/onyro-tools -->\n<style>html, body { margin: 0; height: 100%; background: #0e0f12; overflow: hidden } canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab } #say { position: fixed; inset: 0; display: grid; place-items: center; color: #8d8a83; font: 400 14px/1.5 Inter, ui-sans-serif, system-ui, sans-serif; pointer-events: none }</style>\n</head>\n<body>\n<canvas aria-label="${esc(name)}, live"></canvas><div id="say">Growing</div>\n<script id="piece" type="application/json">${data}</script>\n<script type="module">${code}</script>\n</body>\n</html>\n`], { type: 'text/html' });
+}
+
+// ---- the button and its list
+export async function make(kind) {
+  const L = window.LIBPLAY, H = L.H ?? L, name = (document.querySelector('#lpbar .ttl')?.textContent || L.name || 'Piece').trim(), root = L.object ?? L.inst?.group ?? L.field?.group ?? H.group ?? L.group;
+  if (!root) throw new Error('nothing stands on the stage yet');
+  const parts = await bake({ renderer: H.renderer, camera: H.camera, root }); let blob;
+  if (kind === 'html') { const s = await sourceOf(); if (!s) throw new Error('this one has no page yet'); blob = await page(s, name, parts); } else blob = await { glb, usdz, ply, obj, stl }[kind](parts, name);
+  const [v, t] = count(parts); return { blob, file: (name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60) || 'piece') + '.' + kind, points: v, triangles: t };
+}
+export async function mountDownload() {
+  const save = document.querySelector('#lpbar .lpacts [data-do="save"]'); if (!save || document.getElementById('dl')) return;
+  document.head.append(Object.assign(document.createElement('style'), { textContent: `
+#dlmenu { position: fixed; z-index: 40; width: 292px; max-width: calc(100vw - 28px); box-sizing: border-box; padding: 6px; border-radius: 14px; background: rgba(17,18,22,.94); border: 1px solid var(--hair, rgba(255,255,255,.09)); box-shadow: 0 18px 60px rgba(0,0,0,.45); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); font: 400 12px/1.4 var(--sans, Inter, system-ui, sans-serif); }
+#dlmenu[hidden] { display: none; }
+#dlmenu button { all: unset; box-sizing: border-box; width: 100%; display: grid; gap: 1px; padding: 9px 12px; border-radius: 9px; cursor: pointer; }
+#dlmenu button b { font-weight: 500; font-size: 13px; color: var(--ink, #ece8df); } #dlmenu button span { color: var(--ink2, rgba(236,232,223,.64)); }
+#dlmenu button:hover { background: rgba(255,255,255,.07); } #dlmenu button:focus-visible { outline: 1.5px solid var(--teal, #8ee0cf); outline-offset: -2px; } #dlmenu[aria-busy=true] button { opacity: .45; pointer-events: none; } #dlmenu[aria-busy=true] button.on { opacity: 1; }
+#dlmenu .err span { color: #f0b7a4; }` }));
+  const b = Object.assign(document.createElement('button'), { type: 'button', id: 'dl', className: 'ui-btn is-ghost', textContent: 'Download', title: 'Take this away as a file' }); b.setAttribute('aria-haspopup', 'menu'); b.setAttribute('aria-expanded', 'false'); save.after(b);
+  const m = Object.assign(document.createElement('div'), { id: 'dlmenu', hidden: true }); m.setAttribute('role', 'menu'); m.setAttribute('aria-label', 'Download as'); document.body.append(m); let busy = false;
+  const shut = (back) => { if (m.hidden || busy) return; m.hidden = true; b.setAttribute('aria-expanded', 'false'); if (back) b.focus(); };
+  const open = async () => { const live = await sourceOf().catch(() => null); m.innerHTML = FORMATS.filter(([k]) => k !== 'html' || live).map(([k, n, l]) => `<button type="button" role="menuitem" data-k="${k}"><b>${n}</b><span>${l}</span></button>`).join(''); m.hidden = false; b.setAttribute('aria-expanded', 'true'); const r = b.getBoundingClientRect(); m.style.top = r.bottom + 8 + 'px'; m.style.left = Math.max(14, Math.min(r.left, innerWidth - m.offsetWidth - 14)) + 'px'; m.querySelector('button')?.focus({ preventScroll: true }); };
+  b.addEventListener('click', () => (m.hidden ? open() : shut(true)));
+  addEventListener('pointerdown', (e) => { if (!m.contains(e.target) && e.target !== b) shut(); }, true);
+  addEventListener('keydown', (e) => { if (m.hidden) return; if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); shut(true); } const L = [...m.querySelectorAll('button')], i = L.indexOf(document.activeElement); if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); e.stopPropagation(); L[(i + (e.key === 'ArrowDown' ? 1 : L.length - 1)) % L.length]?.focus(); } }, true);
+  m.addEventListener('click', async (e) => {
+    const k = e.target.closest('[data-k]'); if (!k || busy) return; busy = true; m.setAttribute('aria-busy', 'true'); k.classList.add('on'); k.classList.remove('err'); const line = k.querySelector('span'), was = FORMATS.find(([n]) => n === k.dataset.k)[2]; line.textContent = 'Preparing'; await new Promise((r) => setTimeout(r, 60));
+    try { const d = await make(k.dataset.k), a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(d.blob), download: d.file }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); line.textContent = `Saved, ${d.blob.size > 1e6 ? (d.blob.size / 1e6).toFixed(1) + ' MB' : Math.ceil(d.blob.size / 1e3) + ' KB'}`; }
+    catch (err) { console.error('[download]', err); k.classList.add('err'); line.textContent = 'It did not work: ' + (err?.message ?? err); }
+    busy = false; m.removeAttribute('aria-busy'); k.classList.remove('on'); setTimeout(() => { if (!m.hidden && !k.classList.contains('err')) line.textContent = was; }, 4000);
+  });
+}
