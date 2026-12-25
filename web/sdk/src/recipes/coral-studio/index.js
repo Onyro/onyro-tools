@@ -9,7 +9,7 @@ const L = (k) => limits[k];
 /* Shape, Body, Crown, Branching, Surface, Colour */
 export const CORAL_STUDIO_SCHEMA = {
   height: G(num(3.45, ...L('height').slice(0, 2), 'how tall it stands (m)', 'height'), 'shape', { main: 0, tier: 'essential' }),
-  trunk: G(int(55, ...L('trunk').slice(0, 2), 'the trunk\'s girth, per cent of the species\' own', 'trunk %'), 'body', { main: 1, tier: 'essential' }),
+  trunk: G(int(55, ...L('trunk').slice(0, 2), 'the trunk\'s girth, per cent of the species\' own', 'girth'), 'body', { main: 1, tier: 'essential' }),
   leaders: G(int(3, ...L('leaders').slice(0, 2), 'how many trunks rise from the foot', 'leaders', { norandom: true }), 'body', { main: 2, tier: 'essential' }),
   spread: G(num(1.19, ...L('spread').slice(0, 2), 'how far the trunks part', 'spread'), 'body', { main: 3, tier: 'essential' }),
   bend: G(num(0.25, ...L('bend').slice(0, 2), 'how far the whole coral leans', 'lean'), 'shape', { main: 4, tier: 'essential' }),
@@ -18,12 +18,12 @@ export const CORAL_STUDIO_SCHEMA = {
   depth: G(int(7, ...L('depth').slice(0, 2), 'how many times the branches fork under the crown', 'branching', { norandom: true }), 'branching', { main: 7, tier: 'essential' }),
   relief: G(num(0.59, ...L('relief').slice(0, 2), 'how high the crown rises over its branches (m)', 'crown rise'), 'crown', { main: 8, tier: 'essential' }),
   polyp: G(num(0.092, ...L('polyp').slice(0, 2), 'the polyp rosettes\' radius (m); 0 none', 'polyps'), 'crown', { main: 9, tier: 'essential' }),
-  cushion: G(int(68, ...L('cushion').slice(0, 2), 'how full the crown cushions are, per cent', 'cushion %'), 'crown', { main: 10, tier: 'essential' }),
+  cushion: G(int(68, ...L('cushion').slice(0, 2), 'how full the crown cushions are, per cent', 'fullness'), 'crown', { main: 10, tier: 'essential' }),
   bridges: G(num(0.89, ...L('bridges').slice(0, 2), 'how many branches join their neighbours (a lattice under the crown)', 'lattice'), 'branching', { main: 11, tier: 'essential' }),
   shared: G(int(1, 0, 1, 'one shared crown fed by every branch, or a separate cushion per leader', 'one shared cushion', { toggle: true, norandom: true }), 'crown', { main: 12, tier: 'essential' }),
   capDetail: G(int(0, 0, 1, 'separate cushions: their own fine polyps (area and facing sampled)', 'individual cushion polyps', { toggle: true, norandom: true, when: { shared: 0 } }), 'crown', { main: 13, tier: 'essential' }),
   frills: G(int(0, ...L('frills').slice(0, 2), 'rolled skirts in tiers round the shared crown\'s wall; 0 none', 'frills', { when: { shared: 1 } }), 'crown', { tier: 'fine' }),
-  wave: G(int(80, ...L('wave').slice(0, 2), 'how much the skirts ruffle, per cent', 'wave %', { when: { shared: 1 } }), 'crown', { tier: 'fine' }),
+  wave: G(int(80, ...L('wave').slice(0, 2), 'how much the skirts ruffle, per cent', 'ruffle', { when: { shared: 1 } }), 'crown', { tier: 'fine' }),
   maze: G(int(0, ...L('maze').slice(0, 2), 'brain-coral channels over the shared crown; 0 none', 'brain folds', { when: { shared: 1 } }), 'crown', { tier: 'fine' }),
   rootTint: G(colr('#374453', 'the trunk at its foot', 'root'), 'colour', { main: 20, sub: 'Body', tier: 'essential' }),
   stemTint: G(colr('#90aaa3', 'the trunks and branches', 'stem'), 'colour', { main: 21, sub: 'Body', tier: 'essential' }),
