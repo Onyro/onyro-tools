@@ -6,7 +6,15 @@ let shown = -1, S = null; const gsap = globalThis.gsap;
 /* the words come in a beat after the piece: the headline word by word, then the line under it */
 { const h = document.querySelector('#hello h1'); h.replaceChildren(...h.textContent.split(' ').flatMap((w, i) => [...(i ? [' '] : []), Object.assign(document.createElement('span'), { textContent: w })])); }
 const lines = (i) => (i > 0 ? [$('whatname'), $('whatline')] : [...document.querySelectorAll('#hello h1 span, #hello p')]), rise = (i, delay) => gsap.fromTo(lines(i), { y: 22, opacity: 0 }, { y: 0, opacity: 1, duration: 0.8, ease: 'power3.out', stagger: 0.07, delay, overwrite: true });
-const go = (i) => scrollTo({ top: root.offsetTop + Math.min(N - 1, Math.max(0, i)) * span(), behavior: calm ? 'auto' : 'smooth' }), here = () => Math.round(at());
+const here = () => Math.round(at()), place = (v) => scrollTo({ top: root.offsetTop + v * span(), behavior: 'instant' });
+/* the arrows glide the camera along the path, and the page's scroll goes with it; a hand on the wheel or the screen takes over at once */
+let ride = null; const drop = () => { if (!ride) return; ride.kill(); ride = null; S?.glide(null); };
+function go(i) {
+  i = Math.min(N - 1, Math.max(0, i)); if (calm) return place(i); const o = { v: S ? S.pos : at() }; let set = null; ride?.kill();
+  ride = gsap.to(o, { v: i, duration: Math.min(3, 1.7 + 0.25 * Math.max(0, Math.abs(i - o.v) - 1)), ease: 'sine.inOut', onUpdate() { if (set !== null && Math.abs(scrollY - set) > 4) return drop(); S?.glide(o.v); place(o.v); set = scrollY; }, onComplete() { ride = null; S?.glide(null); } }); ride.to = i;
+}
+const step = (d) => go((ride ? ride.to : here()) + d);
+addEventListener('wheel', (e) => { if (Math.abs(e.deltaY) >= Math.abs(e.deltaX)) drop(); }, { passive: true }); addEventListener('touchstart', drop, { passive: true });
 
 function still(i) {
   for (const k of [i, i + 1]) if (pieces[k] && !$('still').querySelector(`[data-i="${k}"]`)) { const m = Object.assign(new Image(), { src: `/stage/${pieces[k].id}.webp`, alt: '', decoding: 'async' }); m.dataset.i = k; $('still').append(m); }
@@ -18,17 +26,17 @@ function words(i) {
   $('open').href = p.url; $('count').textContent = `${i + 1} / ${N}`; $('prev').disabled = i === 0; $('next').disabled = i === N - 1;
   if (calm || told < 0) put(); else gsap.to(lines(told), { y: -12, opacity: 0, duration: 0.2, ease: 'power2.in', overwrite: true, onComplete: put }); $('hello').classList.add('in');
 }
-function moved() { const a = at(), i = Math.round(a); $('bar').style.transform = `scaleX(${a / (N - 1)})`; if (i !== shown) { shown = i; words(i); if (!root.classList.contains('live')) still(i); } S?.wake(); }
+const top = document.querySelector('.top'); function moved() { const a = at(), i = Math.round(a); $('bar').style.transform = `scaleX(${a / (N - 1)})`; if (i !== shown) { shown = i; words(i); if (!root.classList.contains('live')) still(i); } top.classList.toggle('past', scrollY > root.offsetTop + root.offsetHeight - top.offsetHeight); S?.wake(); }
 addEventListener('scroll', moved, { passive: true }); addEventListener('resize', () => { S?.size(); moved(); });
-$('prev').onclick = () => go(here() - 1); $('next').onclick = () => go(here() + 1);
-addEventListener('keydown', (e) => { if (e.altKey || e.ctrlKey || e.metaKey || (e.target !== document.body && !root.contains(e.target)) || scrollY > root.offsetTop + root.offsetHeight - innerHeight / 2) return; if (e.key === 'ArrowRight') go(here() + 1); else if (e.key === 'ArrowLeft') go(here() - 1); else return; e.preventDefault(); });
+$('prev').onclick = () => step(-1); $('next').onclick = () => step(1);
+addEventListener('keydown', (e) => { if (e.altKey || e.ctrlKey || e.metaKey || (e.target !== document.body && !root.contains(e.target)) || scrollY > root.offsetTop + root.offsetHeight - innerHeight / 2) return; if (e.key === 'ArrowRight') step(1); else if (e.key === 'ArrowLeft') step(-1); else return; e.preventDefault(); });
 
 // a drag goes round the piece; up and down on a touch screen stays the page's own scroll
 { let p = null; canvas.addEventListener('pointerdown', (e) => { if (e.button) return; p = { x: e.clientX, y: e.clientY, t: e.timeStamp }; canvas.setPointerCapture(e.pointerId); canvas.classList.add('held'); });
   canvas.addEventListener('pointermove', (e) => { if (!p) { if (e.pointerType === 'mouse') S?.look((e.clientX / innerWidth) * 2 - 1, (e.clientY / innerHeight) * 2 - 1); return; } S?.drag(e.clientX - p.x, e.pointerType === 'touch' ? 0 : e.clientY - p.y, (e.timeStamp - p.t) / 1000); p = { x: e.clientX, y: e.clientY, t: e.timeStamp }; });
   const up = (e) => { if (!p) return; S?.drop(e.timeStamp - p.t > 90); p = null; canvas.classList.remove('held'); }; canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up); }
 // a sideways swipe on a trackpad steps, like the arrows
-{ let sum = 0, t0 = 0, rest = 0; root.addEventListener('wheel', (e) => { if (Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return; e.preventDefault(); const t = e.timeStamp; if (t - t0 > 200) sum = 0; t0 = t; if (t < rest) return; sum += e.deltaX; if (Math.abs(sum) > 60) { go(here() + Math.sign(sum)); sum = 0; rest = t + 650; } }, { passive: false }); }
+{ let sum = 0, t0 = 0, rest = 0; root.addEventListener('wheel', (e) => { if (Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return; e.preventDefault(); const t = e.timeStamp; if (t - t0 > 200) sum = 0; t0 = t; if (t < rest) return; sum += e.deltaX; if (Math.abs(sum) > 60) { step(Math.sign(sum)); sum = 0; rest = t + 1100; } }, { passive: false }); }
 
 moved();
 if (await canDraw()) {

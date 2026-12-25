@@ -105,13 +105,13 @@ export async function openStage({ canvas, pieces, at, first, onLost, calm }) {
     W = canvas.clientWidth || innerWidth; H = canvas.clientHeight || innerHeight; if (!W || !H) return; const asp = W / H; renderer.setPixelRatio(ratio); renderer.setSize(W, H, false); camera.aspect = asp;
     R = Math.max((2.75 * 1.5) / (2 * tan), (3.1 * 1.12) / (2 * tan * asp)); D = Math.max(9.5, R * 1.35); near.value = R + 1.4; far.value = R + D * 1.6; wide.value = Math.max(0.7, asp * 0.95); P.forEach((p) => { spot(p.i, p.g.position); if (p.plate) layPlate(p); }); camera.updateProjectionMatrix(); wake();
   }
-  let was = -1, rolled = 0, pos = at(), yaw = 0, pitch = 0, vy = 0, vp = 0, held = false, last = performance.now(), awake = last, on = true, raf = 0, px = 0, py = 0, mx = 0, my = 0, slow = 0;
+  let guide = null, was = -1, rolled = 0, pos = at(), yaw = 0, pitch = 0, vy = 0, vp = 0, held = false, last = performance.now(), awake = last, on = true, raf = 0, px = 0, py = 0, mx = 0, my = 0, slow = 0;
   const wake = () => { awake = performance.now(); if (!raf && on && !stop) { last = performance.now(); raf = requestAnimationFrame(frame); } };
   function frame(t) {
     raf = 0; if (stop || !on) return; const dt = Math.min(0.05, (t - last) / 1000) || 0.016; const gap = t - last; last = t;
     if (gap > 40 && gap < 200) slow++; else slow = Math.max(0, slow - 0.5); if (slow > 45 && ratio > 1) { ratio = Math.max(1, ratio - 0.25); slow = 0; size(); }
     const want = clamp(at(), 0, P.length - 1), f0 = Math.floor(want), fr = want - f0, idle = t - awake; if (want !== was) { was = want; rolled = t; } const w2 = t - rolled > 260 ? Math.round(want) : f0 + ease(clamp((fr - 0.12) / 0.76, 0, 1));   /* a pause on every piece; left alone, it always lands on one */
-    pos += (w2 - pos) * (calm ? 1 : 1 - Math.exp(-dt * 4.2)); const i = clamp(Math.floor(pos), 0, P.length - 1), j = Math.min(i + 1, P.length - 1), f = pos - i, off = Math.min(1, 2 * Math.min(f, 1 - f));
+    if (guide !== null) { pos = guide; awake = t; } else pos += (w2 - pos) * (calm ? 1 : 1 - Math.exp(-dt * 4.2)); const i = clamp(Math.floor(pos), 0, P.length - 1), j = Math.min(i + 1, P.length - 1), f = pos - i, off = Math.min(1, 2 * Math.min(f, 1 - f));
     if (!held) { yaw += vy * dt; pitch += vp * dt; vy *= Math.exp(-dt * 2.6); vp *= Math.exp(-dt * 5); if (off > 0.12) { yaw -= Math.round(yaw / (2 * Math.PI)) * 2 * Math.PI; yaw *= Math.exp(-dt * 5); vy *= Math.exp(-dt * 5); } pitch *= Math.exp(-dt * (off > 0.12 ? 5 : 0.4)); if (!calm && off < 0.05 && Math.abs(vy) < 0.4) yaw += dt * 0.09 * clamp(1 - (idle - 14000) / 4000, 0, 1); }
     mx += (px - mx) * (1 - Math.exp(-dt * 3)); my += (py - my) * (1 - Math.exp(-dt * 3));
     spot(i, a); spot(j, b); const s = ease(f), cx = a.x + (b.x - a.x) * (f < 0.62 ? ease(f / 0.62) : 1), cz = a.z + (b.z - a.z) * f, tall = 1.3 + (W / H < 0.9 ? 0.25 : 0);
@@ -126,7 +126,7 @@ export async function openStage({ canvas, pieces, at, first, onLost, calm }) {
     if (idle < (calm ? 18500 : 90000) || Math.abs(w2 - pos) > 0.001 || held) raf = requestAnimationFrame(frame);
   }
   let onmove = null;
-  const api = { size, wake, tend, pieces: P, get pos() { return pos; }, get yaw() { return yaw; }, set onmove(f) { onmove = f; }, show(v) { on = v; if (v) wake(); }, jump() { pos = at(); }, look(x, y) { px = x; py = y; wake(); },
+  const api = { size, wake, tend, pieces: P, get pos() { return pos; }, get yaw() { return yaw; }, set onmove(f) { onmove = f; }, show(v) { on = v; if (v) wake(); }, jump() { pos = at(); }, glide(v) { guide = v; wake(); }, look(x, y) { px = x; py = y; wake(); },
     drag(dx, dy, dtm) { held = true; const k = 5.2 / Math.min(W, 900); yaw -= dx * k; pitch = clamp(pitch + dy * k * 0.7, -0.09, 0.95); if (dtm > 0) { vy = vy * 0.6 - 0.4 * ((dx * k) / dtm); vp = 0; } wake(); }, drop(still) { held = false; if (still || calm) vy = 0; vy = clamp(vy, -5, 5); wake(); }, turn(v) { vy += v; wake(); } };
   size(); tend(); return api;
 }
