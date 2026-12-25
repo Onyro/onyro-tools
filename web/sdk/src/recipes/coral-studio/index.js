@@ -1,8 +1,7 @@
-// coral-studio/index.js: CORAL STUDIO IN OUR APP. Reef vault is the first Library item: one element with its three saved examples as presets (one shared crown fed by every branch; separate cushions; separate cushions with their own polyps). Add > My elements, the brush, a carpet layer and a recipe cluster, on meshlets through the solid route with the still material (no positionNode), near, mid and low levels by screen size and the far card past them. CORAL_STUDIO_SCHEMA, CORAL_STUDIO_PRESETS, resolveStudio(K) the knobs CORAL_STUDIO_ELEMENTS { libraryId: playground entry } CORAL_STUDIO_KINDS { key: MESH_KINDS row } studioGeometry(THREE, K, level) a cached BufferGeometry (hero | near | mid | low) The playground's Randomize and Vary are ours (sdk/src/recipes/randomize.js): colour-vary.patch) cannot happen here.
+// coral-studio/index.js: THE KNOBS OF CORAL STUDIO, and one coral's shape kept by its knobs (the last six). The generator is geometry.js, the skin material.js, the tool and its presets maker.js.
 import { livingLike } from '../../shading/living-skin.js'; import { roundRows } from '../../shading/look-rounds.js';   /* the living skin's four sliders */
-import { madeStill } from '../still-maker.js';
-import { num, int, colr, hex } from '../alien-sheets/blocks.js';
-import { presets as SPECIES, limits, coralStudioGeometry, coralStudioGeometryAsync, clampKnobs, LEVELS, CAPS, BARK_PAD } from './geometry.js';
+import { num, int, colr } from '../alien-sheets/blocks.js';
+import { presets as SPECIES, limits, coralStudioGeometry, coralStudioGeometryAsync, clampKnobs, LEVELS, CAPS } from './geometry.js';
 import { coralStudioMaterial, LIVE_KEYS } from './material.js';
 
 const G = (d, group, x = {}) => ({ ...d, group, ...x });
@@ -59,7 +58,7 @@ export function resolveStudio(K0 = {}) {
   return out;
 }
 
-/* the three saved Vault examples (fixtures 08-shared, 08-plain, 08-polyps): seed 894 */
+/* Reef vault three ways, one seed */
 const VAULT = { id: 8, seed: 894, height: 3.45, trunk: 55, leaders: 3, spread: 1.19, bend: 0.25, flute: 0.49, width: 1.16, depth: 7, relief: 0.59, polyp: 0.092, cushion: 68, bridges: 0.89, frills: 0, wave: 80, maze: 0,
   rootTint: '#374453', stemTint: '#90aaa3', tipTint: '#ff8869', crestTint: '#ffdfa6', frillTint: '#ffdda1', pore: 1, barkAmount: 1, iridescence: 1.12, curvatureLight: 0.88, fresnel: 0.84, through: 0.5 };
 export const CORAL_STUDIO_PRESETS = {
@@ -78,7 +77,7 @@ function dressed(g, K, key) {
   const parts = {}, pa = g.attributes.partId; for (let i = 0; i < g.index.count; i += 3) { const n = PART_NAMES[pa.getX(g.index.getX(i))]; parts[n] = (parts[n] ?? 0) + 1; }
   g.userData = { ...g.userData, recipe: 'coral-studio', species: K.name, avgLum: 0.42, parts, partRoles: { 0: 'trunk', 1: 'limbs', 2: 'limbs', 3: 'canopy', 4: 'canopy', 5: 'canopy', 6: 'canopy', 7: 'canopy' }, masks: { glow: [4], edge: [6, 7] } };
   if (globalThis.__rowCacheOff) return g;   /* a mesh lane's worker keeps no levels (mesh-off.js meshJob) */
-  if (GEO.size > 24) { const k0 = GEO.keys().next().value; GEO.delete(k0); }
+  if (GEO.size > 5) { const k0 = GEO.keys().next().value; GEO.delete(k0); }
   GEO.set(key, g); return g;
 }
 export function studioGeometry(THREE, K0, level = 'hero') {
