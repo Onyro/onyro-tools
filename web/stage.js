@@ -105,7 +105,7 @@ export async function openStage({ canvas, pieces, at, first, onLost, calm }) {
     if (idle < 18500 || Math.abs(w2 - pos) > 0.001 || held) raf = requestAnimationFrame(frame);
   }
   let onmove = null;
-  const api = { size, wake, tend, pieces: P, get pos() { return pos; }, set onmove(f) { onmove = f; }, show(v) { on = v; if (v) wake(); }, jump() { pos = at(); }, look(x, y) { px = x; py = y; wake(); },
+  const api = { size, wake, tend, pieces: P, get pos() { return pos; }, get yaw() { return yaw; }, set onmove(f) { onmove = f; }, show(v) { on = v; if (v) wake(); }, jump() { pos = at(); }, look(x, y) { px = x; py = y; wake(); },
     drag(dx, dy, dtm) { held = true; const k = 5.2 / Math.min(W, 900); yaw -= dx * k; pitch = clamp(pitch + dy * k * 0.7, -0.09, 0.95); if (dtm > 0) { vy = vy * 0.6 - 0.4 * ((dx * k) / dtm); vp = 0; } wake(); }, drop(still) { held = false; if (still || calm) vy = 0; vy = clamp(vy, -5, 5); wake(); }, turn(v) { vy += v; wake(); } };
   size(); tend(); return api;
 }
