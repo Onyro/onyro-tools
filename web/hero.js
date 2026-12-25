@@ -7,11 +7,11 @@ let shown = -1, S = null; const gsap = globalThis.gsap;
 { const h = document.querySelector('#hello h1'); h.replaceChildren(...h.textContent.split(' ').flatMap((w, i) => [...(i ? [' '] : []), Object.assign(document.createElement('span'), { textContent: w })])); }
 const lines = (i) => (i > 0 ? [$('whatname'), $('whatline')] : [...document.querySelectorAll('#hello h1 span, #hello p')]), rise = (i, delay) => gsap.fromTo(lines(i), { y: 22, opacity: 0 }, { y: 0, opacity: 1, duration: 0.8, ease: 'power3.out', stagger: 0.07, delay, overwrite: true });
 const here = () => Math.round(at()), place = (v) => scrollTo({ top: root.offsetTop + v * span(), behavior: 'instant' });
-/* the arrows glide the camera along the path, and the page's scroll goes with it; a hand on the wheel or the screen takes over at once */
+/* the arrows glide the camera along the path (shorter where a visitor asked for less motion: they pressed for this one), and the page's scroll goes with it; a hand on the wheel or the screen takes over at once */
 let ride = null; const drop = () => { if (!ride) return; ride.kill(); ride = null; S?.glide(null); };
 function go(i) {
-  i = Math.min(N - 1, Math.max(0, i)); if (calm) return place(i); const o = { v: root.classList.contains('live') ? S.pos : at() }; let set = null; ride?.kill();
-  ride = gsap.to(o, { v: i, duration: Math.min(3, 1.7 + 0.25 * Math.max(0, Math.abs(i - o.v) - 1)), ease: 'sine.inOut', onUpdate() { if (set !== null && Math.abs(scrollY - set) > 4) return drop(); S?.glide(o.v); place(o.v); set = scrollY; }, onComplete() { ride = null; S?.glide(null); } }); ride.to = i;
+  i = Math.min(N - 1, Math.max(0, i)); if (!globalThis.gsap) return place(i); const o = { v: root.classList.contains('live') ? S.pos : at() }; let set = null; ride?.kill();
+  ride = gsap.to(o, { v: i, duration: calm ? 1.1 : Math.min(3, 1.7 + 0.25 * Math.max(0, Math.abs(i - o.v) - 1)), ease: 'sine.inOut', onUpdate() { if (set !== null && Math.abs(scrollY - set) > 4) return drop(); S?.glide(o.v); place(o.v); set = scrollY; }, onComplete() { ride = null; S?.glide(null); } }); ride.to = i;
 }
 const step = (d) => go((ride ? ride.to : here()) + d);
 addEventListener('wheel', (e) => { if (Math.abs(e.deltaY) >= Math.abs(e.deltaX)) drop(); }, { passive: true }); addEventListener('touchstart', (e) => { if (!e.target.closest?.('.step')) drop(); }, { passive: true });   /* a second tap on an arrow counts on from the first */
