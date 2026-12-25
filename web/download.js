@@ -12,7 +12,7 @@ export const FORMATS = [
   ['stl', 'STL', 'Shape only, 100 mm tall'],
   ['html', 'WebGPU page', 'One file, still alive in the browser'],
 ];
-const MADE = 'Made with tools.onyro.com', WIDE = 4096, MOST = 12e6;
+const MADE = 'Made with tools.onyro.com', WIDE = 4096, MOST = 4e6;
 const enc = (s) => new TextEncoder().encode(s), srgb = (v) => Math.round(255 * Math.min(1, Math.max(0, v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055)));
 
 // ---- the bake
@@ -24,18 +24,19 @@ export function meshesOf(root) {
   return out;
 }
 /** one mesh's points, read back from the card: { P, N, C, R } in the world */
-async function points(renderer, camera, { o, g, n }) {
+async function points(renderer, camera, { o, g, n }, now) {
   const V = g.attributes.position.count, all = V * n, h = Math.ceil(all / WIDE), src = Array.isArray(o.material) ? o.material[0] : o.material, { vec3, vec4, float } = TSL;
   const geo = g.isInstancedBufferGeometry ? new THREE.InstancedBufferGeometry() : new THREE.BufferGeometry(); for (const [k, a] of Object.entries(g.attributes)) geo.setAttribute(k, a); if (g.isInstancedBufferGeometry) geo.instanceCount = n; geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e6);
   const at = TSL.vertexIndex.add(TSL.instanceIndex.mul(V)).toUint(), x = float(at.mod(WIDE)).add(0.5).div(WIDE).mul(2).sub(1), y = float(1).sub(float(at.div(WIDE)).add(0.5).div(h).mul(2));
   const made = [], target = new THREE.RenderTarget(WIDE, h, { type: THREE.FloatType, format: THREE.RGBAFormat, depthBuffer: false, samples: 0, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }); target.texture.colorSpace = THREE.NoColorSpace;
-  const base = src.colorNode ? vec4(src.colorNode).rgb : TSL.materialColor.rgb, glow = src.emissiveNode ? vec3(src.emissiveNode) : src.emissive ? TSL.materialEmissive : vec3(0), rough = src.roughnessNode ? float(src.roughnessNode) : float(src.roughness ?? 0.6);
+  const base = src.colorNode ? vec4(src.colorNode).rgb : src.vertexColors && g.attributes.color ? TSL.materialColor.rgb.mul(TSL.vertexColor().rgb) : TSL.materialColor.rgb, glow = src.emissiveNode ? vec3(src.emissiveNode) : src.emissive ? TSL.materialEmissive : vec3(0), rough = src.roughnessNode ? float(src.roughnessNode) : float(src.roughness ?? 0.6);
   async function read(out) {
     const m = new THREE.MeshBasicNodeMaterial({ depthTest: false, depthWrite: false, side: THREE.DoubleSide, blending: THREE.NoBlending }); m.fog = false; m.toneMapped = false; m.vertexColors = src.vertexColors && !src.colorNode; if (src.color) m.color = src.color; m.map = src.map ?? null; m.emissive = src.emissive; m.emissiveIntensity = src.emissiveIntensity; m.emissiveMap = src.emissiveMap ?? null;
     m.positionNode = src.positionNode ?? null; m.normalNode = src.normalNode ?? null; m.setupModelViewProjection = () => vec4(x, y, 0.5, 1); m.outputNode = out; made.push(m);
     const q = o.isInstancedMesh ? new THREE.InstancedMesh(geo, m, n) : new THREE.Mesh(geo, m); if (o.isInstancedMesh) { q.instanceMatrix = o.instanceMatrix; q.instanceColor = o.instanceColor; } q.isPoints = true; q.userData = o.userData; q.frustumCulled = false; q.matrixAutoUpdate = q.matrixWorldAutoUpdate = false; q.matrix.copy(o.matrixWorld); q.matrixWorld.copy(o.matrixWorld);
-    const s = new THREE.Scene(); s.matrixWorldAutoUpdate = false; s.add(q); const was = renderer.getRenderTarget(), wasM = renderer.getMRT?.() ?? null, a = renderer.getClearAlpha(), sh = renderer.shadowMap.enabled; renderer.shadowMap.enabled = false; renderer.setMRT?.(null); renderer.setRenderTarget(target); renderer.setClearAlpha(0);
-    try { renderer.render(s, camera); } finally { renderer.setRenderTarget(was); renderer.setMRT?.(wasM); renderer.setClearAlpha(a); renderer.shadowMap.enabled = sh; }
+    const s = new THREE.Scene(); s.matrixWorldAutoUpdate = false; s.add(q); const was = renderer.getRenderTarget(), wasM = renderer.getMRT?.() ?? null, a = renderer.getClearAlpha(), sh = renderer.shadowMap.enabled; const clock = renderer._nodes?.nodeFrame; if (clock) Object.defineProperty(clock, 'time', { get: () => now, set() {}, configurable: true, enumerable: true });   /* every pass sees the piece at one moment, so nothing sways between them */
+    renderer.shadowMap.enabled = false; renderer.setMRT?.(null); renderer.setRenderTarget(target); renderer.setClearAlpha(0);
+    try { renderer.render(s, camera); } finally { if (clock) Object.defineProperty(clock, 'time', { value: now, writable: true, configurable: true, enumerable: true }); renderer.setRenderTarget(was); renderer.setMRT?.(wasM); renderer.setClearAlpha(a); renderer.shadowMap.enabled = sh; }
     return renderer.readRenderTargetPixelsAsync(target, 0, 0, WIDE, h);
   }
   try {
@@ -46,9 +47,9 @@ async function points(renderer, camera, { o, g, n }) {
 /** the whole piece: [{ name, pos, nor, col (linear 0..1), idx, rough }], its foot at the middle of the floor */
 export async function bake({ renderer, camera, root }) {
   const L = meshesOf(root), sum = L.reduce((s, m) => s + m.g.attributes.position.count * m.n, 0); if (!L.length) throw new Error('nothing stands on the stage yet'); if (sum > MOST) throw new Error('this one is too large to take away; try fewer leaves or branches');
-  const out = [], box = new THREE.Box3(), v = new THREE.Vector3();
+  const out = [], box = new THREE.Box3(), v = new THREE.Vector3(), now = renderer._nodes?.nodeFrame?.time ?? 0;
   for (const m of L) {
-    const { V, all, p, nn, c } = await points(renderer, camera, m), pos = new Float32Array(all * 3), nor = new Float32Array(all * 3), col = new Float32Array(all * 3); let rough = 0, seen = 0; const mean = [0, 0, 0];
+    const { V, all, p, nn, c } = await points(renderer, camera, m, now), pos = new Float32Array(all * 3), nor = new Float32Array(all * 3), col = new Float32Array(all * 3); let rough = 0, seen = 0; const mean = [0, 0, 0];
     for (let i = 0; i < all; i++) { let good = true; for (let k = 0; k < 3; k++) { pos[i * 3 + k] = p[i * 4 + k]; nor[i * 3 + k] = nn[i * 4 + k]; const x = c[i * 4 + k]; col[i * 3 + k] = x; if (!Number.isFinite(x)) good = false; } if (good) { for (let k = 0; k < 3; k++) mean[k] += (col[i * 3 + k] = Math.min(1, Math.max(0, col[i * 3 + k]))); rough += Number.isFinite(c[i * 4 + 3]) ? c[i * 4 + 3] : 0.6; seen++; } else col[i * 3] = NaN; }
     for (let k = 0; k < 3; k++) mean[k] /= seen || 1; for (let i = 0; i < all; i++) if (Number.isNaN(col[i * 3])) for (let k = 0; k < 3; k++) col[i * 3 + k] = mean[k];
     const ix = m.g.index?.array ?? null, r0 = m.g.drawRange, total = ix ? ix.length : V, from = Math.min(r0.start, total), to = Math.min(total, from + (Number.isFinite(r0.count) ? r0.count : total)), one = Math.floor((to - from) / 3), idx = new Uint32Array(one * 3 * m.n); let w = 0;
@@ -132,15 +133,15 @@ async function sourceOf() {
   for (const of of [from, first, L.id].filter(Boolean)) { try { const el = await elementOf(of); if (el.material && (el.geometry || el.geometryAsync)) return { of, knobs: st.k }; } catch { /* not one the stage can grow */ } } return null;
 }
 export async function page(src, name, parts) {
-  const r = await fetch('/piece.js'); if (!r.ok) throw new Error('the page could not be fetched'); const code = (await r.text()).replace(/<\/script/gi, '<\\/script').replace(/<!--/g, '<\\!--');
+  const [r, own, three] = await Promise.all(['/piece.js', '/LICENSE', '/vendor/three/LICENSE'].map((u) => fetch(u))); if (![r, own, three].every((q) => q.ok)) throw new Error('the page could not be fetched'); const notice = `${(await own.text()).trim()}\n\nIt includes three.js:\n\n${(await three.text()).trim()}`.replace(/--+/g, '-'), code = (await r.text()).replace(/<\/script/gi, '<\\/script').replace(/<!--/g, '<\\!--');
   const m = [0, 0, 0]; let n = 0; for (const g of parts ?? []) for (let i = 0; i < g.col.length; i += 30) { for (let k = 0; k < 3; k++) m[k] += g.col[i + k]; n++; } const c = new THREE.Color(...m.map((v) => v / (n || 1))), h = c.getHSL({}); c.setHSL((h.h + 0.5) % 1, 0.45, 0.2);   /* the air: the colour across from the piece's own */
-  const data = JSON.stringify({ name, of: src.of, knobs: src.knobs, air: '#' + c.getHexString() }).replace(/</g, '\\u003c');
-  return new Blob([`<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<title>${esc(name)}</title>\n<!-- ${MADE}. MIT licence, three.js included (MIT). Source: https://github.com/Onyro/onyro-tools -->\n<style>html, body { margin: 0; height: 100%; background: #0e0f12; overflow: hidden } canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab } #say { position: fixed; inset: 0; display: grid; place-items: center; color: #8d8a83; font: 400 14px/1.5 Inter, ui-sans-serif, system-ui, sans-serif; pointer-events: none }</style>\n</head>\n<body>\n<canvas aria-label="${esc(name)}, live"></canvas><div id="say">Growing</div>\n<script id="piece" type="application/json">${data}</script>\n<script type="module">${code}</script>\n</body>\n</html>\n`], { type: 'text/html' });
+  const data = JSON.stringify({ name: name.replace(/\S{24}(?=\S)/g, '$& '), of: src.of, knobs: src.knobs, air: '#' + c.getHexString() }).replace(/</g, '\\u003c');
+  return new Blob([`<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<title>${esc(name)}</title>\n<!--\n${MADE}. Source: https://github.com/Onyro/onyro-tools\n\n${notice}\n-->\n<style>html, body { margin: 0; height: 100%; background: #0e0f12; overflow: hidden } canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab } #say { position: fixed; inset: 0; display: grid; place-items: center; color: #8d8a83; font: 400 14px/1.5 Inter, ui-sans-serif, system-ui, sans-serif; pointer-events: none }</style>\n</head>\n<body>\n<canvas aria-label="${esc(name)}, live"></canvas><div id="say">Growing</div>\n<script id="piece" type="application/json">${data}</script>\n<script type="module">${code}</script>\n</body>\n</html>\n`], { type: 'text/html' });
 }
 
 // ---- the button and its list
 export async function make(kind) {
-  const L = window.LIBPLAY, H = L.H ?? L, name = (document.querySelector('#lpbar .ttl')?.textContent || L.name || 'Piece').trim(), root = L.object ?? L.inst?.group ?? L.field?.group ?? H.group ?? L.group;
+  const L = window.LIBPLAY, H = L.H ?? L, name = (document.querySelector('#lpbar .ttl')?.textContent || L.name || 'Piece').replace(/\s+/g, ' ').trim(), root = L.object ?? L.inst?.group ?? L.field?.group ?? H.group ?? L.group;
   if (!root) throw new Error('nothing stands on the stage yet');
   const parts = await bake({ renderer: H.renderer, camera: H.camera, root }); let blob;
   if (kind === 'html') { const s = await sourceOf(); if (!s) throw new Error('this one has no page yet'); blob = await page(s, name, parts); } else blob = await { glb, usdz, ply, obj, stl }[kind](parts, name);
