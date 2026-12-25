@@ -3,6 +3,7 @@
 import * as THREE from 'three/webgpu';
 import * as TSL from 'three/tsl';
 import { esc } from '/library-ui.js';
+import { guardCompileAsync } from '/sdk/src/speed/compile-guard.js';
 import { lockedCompile, RE_ENTER } from '/sdk/src/lens/slice-pace.js';
 import { breathe, cutLeaves, fewer, isCut, leafPart, pictures, png } from '/download-leaves.js';
 
@@ -27,6 +28,7 @@ export function meshesOf(root) {
 }
 /** draws one still picture with a piece's own transform and one moment in time, and reads it back */
 async function shoot(renderer, camera, now, o, n, geo, m, target, W, h) {
+  guardCompileAsync(renderer);
   const q = o.isInstancedMesh ? new THREE.InstancedMesh(geo, m, n) : new THREE.Mesh(geo, m); if (o.isInstancedMesh) { q.instanceMatrix = o.instanceMatrix; q.instanceColor = o.instanceColor; } q.userData = o.userData; q.frustumCulled = false; q.matrixAutoUpdate = q.matrixWorldAutoUpdate = false; q.matrix.copy(o.matrixWorld); q.matrixWorld.copy(o.matrixWorld); q.isPoints = !!m.userData.dots;
   const s = new THREE.Scene(); s.matrixWorldAutoUpdate = false; s.add(q);
   const aside = (go) => { const was = renderer.getRenderTarget(), wasM = renderer.getMRT?.() ?? null, a = renderer.getClearAlpha(), sh = renderer.shadowMap.enabled; const clock = renderer._nodes?.nodeFrame, live = clock?.time; if (clock) Object.defineProperty(clock, 'time', { get: () => now, set() {}, configurable: true, enumerable: true });   /* every pass sees the piece at one moment, so nothing sways between them */
