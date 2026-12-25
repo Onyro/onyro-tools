@@ -1,7 +1,7 @@
 // pieces.js: where each piece of the front page's stage comes from; the page and its worker both read it
 const FROM = [
   [/^component-hybrid-tree-/, async () => (await import('/sdk/src/recipes/hybrid/index.js')).HYBRID_ELEMENTS],
-  [/^component-reef-maker$/, async () => (await import('/sdk/src/recipes/living/index.js')).LIVING_ELEMENTS],
+  [/^component-reef-maker$/, async () => { const m = await import('/sdk/src/recipes/living/index.js'); await m.loadLiving(); return m.LIVING_ELEMENTS; }],
   [/^component-fluted-anemone$/, async () => ({ 'component-fluted-anemone': (await import('/sdk/src/recipes/fluted-anemone.js')).FLUTED_ELEMENT })],
   [/^component-disc-anemone$/, async () => ({ 'component-disc-anemone': (await import('/sdk/src/recipes/disc-anemone.js')).DISC_ELEMENT })],
   [/^component-(coral-bloom|filament-cup)$/, async () => (await import('/sdk/src/recipes/coral/index.js')).CORAL_ELEMENTS],
