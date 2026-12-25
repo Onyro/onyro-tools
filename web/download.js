@@ -44,6 +44,8 @@ async function points(renderer, camera, { o, g, n }, now) {
     return { V, all, p, nn, c };
   } finally { target.dispose(); for (const m of made) m.dispose(); }
 }
+/** leaves and lace cut out of a picture: the bake carries colour, not holes, so such a piece is not offered yet */
+export const cutOuts = (root) => meshesOf(root).some(({ o }) => [o.material].flat().some((m) => m.alphaTest > 0 || m.alphaMap || m.opacityNode || m.maskNode || m.alphaTestNode));
 /** the whole piece: [{ name, pos, nor, col (linear 0..1), idx, rough }], its foot at the middle of the floor */
 export async function bake({ renderer, camera, root }) {
   const L = meshesOf(root), sum = L.reduce((s, m) => s + m.g.attributes.position.count * m.n, 0); if (!L.length) throw new Error('nothing stands on the stage yet'); if (sum > MOST) throw new Error('this one is too large to take away; try fewer leaves or branches');
@@ -134,7 +136,7 @@ async function sourceOf() {
 }
 export async function page(src, name, parts) {
   const [r, own, three] = await Promise.all(['/piece.js', '/LICENSE', '/vendor/three/LICENSE'].map((u) => fetch(u))); if (![r, own, three].every((q) => q.ok)) throw new Error('the page could not be fetched'); const notice = `${(await own.text()).trim()}\n\nIt includes three.js:\n\n${(await three.text()).trim()}`.replace(/--+/g, '-'), code = (await r.text()).replace(/<\/script/gi, '<\\/script').replace(/<!--/g, '<\\!--');
-  const m = [0, 0, 0]; let n = 0; for (const g of parts ?? []) for (let i = 0; i < g.col.length; i += 30) { for (let k = 0; k < 3; k++) m[k] += g.col[i + k]; n++; } const c = new THREE.Color(...m.map((v) => v / (n || 1))), h = c.getHSL({}); c.setHSL((h.h + 0.5) % 1, 0.45, 0.2);   /* the air: the colour across from the piece's own */
+  const m = [0, 0, 0]; let n = 0; for (const g of parts ?? []) for (let i = 0; i < g.col.length; i += 30) { for (let k = 0; k < 3; k++) m[k] += g.col[i + k]; n++; } const c = new THREE.Color(...m.map((v) => v / (n || 1))), h = c.getHSL({}, THREE.SRGBColorSpace); c.setHSL(h.h, Math.min(0.55, 0.25 + h.s), 0.21, THREE.SRGBColorSpace);   /* the air: the piece's own colour, deep */
   const data = JSON.stringify({ name: name.replace(/\S{24}(?=\S)/g, '$& '), of: src.of, knobs: src.knobs, air: '#' + c.getHexString() }).replace(/</g, '\\u003c');
   return new Blob([`<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<title>${esc(name)}</title>\n<!--\n${MADE}. Source: https://github.com/Onyro/onyro-tools\n\n${notice}\n-->\n<style>html, body { margin: 0; height: 100%; background: #0e0f12; overflow: hidden } canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab } #say { position: fixed; inset: 0; display: grid; place-items: center; color: #8d8a83; font: 400 14px/1.5 Inter, ui-sans-serif, system-ui, sans-serif; pointer-events: none }</style>\n</head>\n<body>\n<canvas aria-label="${esc(name)}, live"></canvas><div id="say">Growing</div>\n<script id="piece" type="application/json">${data}</script>\n<script type="module">${code}</script>\n</body>\n</html>\n`], { type: 'text/html' });
 }
@@ -142,24 +144,24 @@ export async function page(src, name, parts) {
 // ---- the button and its list
 export async function make(kind) {
   const L = window.LIBPLAY, H = L.H ?? L, name = (document.querySelector('#lpbar .ttl')?.textContent || L.name || 'Piece').replace(/\s+/g, ' ').trim(), root = L.object ?? L.inst?.group ?? L.field?.group ?? H.group ?? L.group;
-  if (!root) throw new Error('nothing stands on the stage yet');
+  if (!root) throw new Error('nothing stands on the stage yet'); if (cutOuts(root)) throw new Error('its leaves are pictures cut to shape, which cannot be taken away yet');
   const parts = await bake({ renderer: H.renderer, camera: H.camera, root }); let blob;
   if (kind === 'html') { const s = await sourceOf(); if (!s) throw new Error('this one has no page yet'); blob = await page(s, name, parts); } else blob = await { glb, usdz, ply, obj, stl }[kind](parts, name);
   const [v, t] = count(parts); return { blob, file: (name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60) || 'piece') + '.' + kind, points: v, triangles: t };
 }
 export async function mountDownload() {
-  const save = document.querySelector('#lpbar .lpacts [data-do="save"]'); if (!save || document.getElementById('dl')) return;
+  const save = document.querySelector('#lpbar .lpacts [data-do="save"]'); if (!save || document.getElementById('dl') || window.LIBPLAY?.kind === 'plants') return;   /* the plants wait: their leaves are cut from pictures */
   document.head.append(Object.assign(document.createElement('style'), { textContent: `
 #dlmenu { position: fixed; z-index: 40; width: 292px; max-width: calc(100vw - 28px); box-sizing: border-box; padding: 6px; border-radius: 14px; background: rgba(17,18,22,.94); border: 1px solid var(--hair, rgba(255,255,255,.09)); box-shadow: 0 18px 60px rgba(0,0,0,.45); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); font: 400 12px/1.4 var(--sans, Inter, system-ui, sans-serif); }
 #dlmenu[hidden] { display: none; }
 #dlmenu button { all: unset; box-sizing: border-box; width: 100%; display: grid; gap: 1px; padding: 9px 12px; border-radius: 9px; cursor: pointer; }
 #dlmenu button b { font-weight: 500; font-size: 13px; color: var(--ink, #ece8df); } #dlmenu button span { color: var(--ink2, rgba(236,232,223,.64)); }
 #dlmenu button:hover { background: rgba(255,255,255,.07); } #dlmenu button:focus-visible { outline: 1.5px solid var(--teal, #8ee0cf); outline-offset: -2px; } #dlmenu[aria-busy=true] button { opacity: .45; pointer-events: none; } #dlmenu[aria-busy=true] button.on { opacity: 1; }
-#dlmenu .err span { color: #f0b7a4; }` }));
+#dlmenu p { margin: 0; padding: 9px 12px; color: var(--ink2, rgba(236,232,223,.64)); } #dlmenu .err span { color: #f0b7a4; }` }));
   const b = Object.assign(document.createElement('button'), { type: 'button', id: 'dl', className: 'ui-btn is-ghost', textContent: 'Download', title: 'Take this away as a file' }); b.setAttribute('aria-haspopup', 'menu'); b.setAttribute('aria-expanded', 'false'); save.after(b);
   const m = Object.assign(document.createElement('div'), { id: 'dlmenu', hidden: true }); m.setAttribute('role', 'menu'); m.setAttribute('aria-label', 'Download as'); document.body.append(m); let busy = false;
   const shut = (back) => { if (m.hidden || busy) return; m.hidden = true; b.setAttribute('aria-expanded', 'false'); if (back) b.focus(); };
-  const open = async () => { const live = await sourceOf().catch(() => null); m.innerHTML = FORMATS.filter(([k]) => k !== 'html' || live).map(([k, n, l]) => `<button type="button" role="menuitem" data-k="${k}"><b>${n}</b><span>${l}</span></button>`).join(''); m.hidden = false; b.setAttribute('aria-expanded', 'true'); const r = b.getBoundingClientRect(); m.style.top = r.bottom + 8 + 'px'; m.style.left = Math.max(14, Math.min(r.left, innerWidth - m.offsetWidth - 14)) + 'px'; m.querySelector('button')?.focus({ preventScroll: true }); };
+  const open = async () => { const live = await sourceOf().catch(() => null), L = window.LIBPLAY, root = L?.object ?? L?.H?.group; m.innerHTML = root && cutOuts(root) ? '<p>This one cannot be taken away yet. Its leaves are pictures cut to shape.</p>' : FORMATS.filter(([k]) => k !== 'html' || live).map(([k, n, l]) => `<button type="button" role="menuitem" data-k="${k}"><b>${n}</b><span>${l}</span></button>`).join(''); m.hidden = false; b.setAttribute('aria-expanded', 'true'); const r = b.getBoundingClientRect(); m.style.top = r.bottom + 8 + 'px'; m.style.left = Math.max(14, Math.min(r.left, innerWidth - m.offsetWidth - 14)) + 'px'; m.querySelector('button')?.focus({ preventScroll: true }); };
   b.addEventListener('click', () => (m.hidden ? open() : shut(true)));
   addEventListener('pointerdown', (e) => { if (!m.contains(e.target) && e.target !== b) shut(); }, true);
   addEventListener('keydown', (e) => { if (m.hidden) return; if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); shut(true); } const L = [...m.querySelectorAll('button')], i = L.indexOf(document.activeElement); if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); e.stopPropagation(); L[(i + (e.key === 'ArrowDown' ? 1 : L.length - 1)) % L.length]?.focus(); } }, true);

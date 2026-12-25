@@ -22,6 +22,17 @@
   "element": "component-reef-maker"
  },
  {
+  "id": "coral-studio",
+  "group": "Makers",
+  "name": "Coral Studio",
+  "line": "Eleven kinds of coral and twenty starts: vaults, foams, terraces, ruffles and folds",
+  "url": "/play.html?play=component-coral-studio",
+  "picture": "/pictures/coral-studio.webp",
+  "module": "/sdk/src/recipes/coral-studio/maker.js",
+  "export": "CORAL_STUDIO_MAKER",
+  "element": "component-coral-studio"
+ },
+ {
   "id": "coral-tree",
   "group": "Makers",
   "name": "Coral tree",

@@ -11,6 +11,7 @@ import { meta as FILAMENT_CUP_META, FILAMENT_CUP_SCHEMA, FILAMENT_CUP_DEFAULTS, 
 import { filamentCupMaterial } from '../filament-cup-material.js';
 import { ALIEN_SHEET_ELEMENTS } from '../alien-sheets/index.js';
 import { HYBRID_ELEMENTS } from '../hybrid/index.js';   /* hybrid trees, a tree skeleton dressed in anemone parts, with the Remix section */
+import { CORAL_STUDIO_MAKER } from '../coral-studio/maker.js';
 
 import { LIVING_ELEMENTS } from '../living/index.js';   /* the Reef maker and its seabed lives */
 export const CORAL_REALM = 'abstract-organic';
@@ -76,6 +77,7 @@ export const CORAL_ELEMENTS = {
   'component-fluted-anemone': FLUTED_ELEMENT,
   ...ALIEN_SHEET_ELEMENTS,
   ...HYBRID_ELEMENTS,   /* the six hybrid tree starters (hybrid/index.js) */
+  'component-coral-studio': CORAL_STUDIO_MAKER,
   ...LIVING_ELEMENTS,   /* the Reef maker, twelve seabed lives and five crosses and bolder ones (living/index.js) */
 };
 /** the entry for a Library id or a graph id */

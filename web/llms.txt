@@ -35,6 +35,7 @@ Every tool below that names an export answers the same way:
 
 - tideglass: Tideglass. A branching reef of fluted anemones, petal sails and curling filaments. `web/sdk/src/recipes/hybrid/index.js`, `HYBRID_ELEMENTS['component-hybrid-tree-tideglass']`
 - reef-maker: Reef maker. Grows anything that lives on the seabed, or a cross of two. `web/sdk/src/recipes/living/index.js`, `LIVING_ELEMENTS['component-reef-maker']`
+- coral-studio: Coral Studio. Eleven kinds of coral and twenty starts: vaults, foams, terraces, ruffles and folds. `web/sdk/src/recipes/coral-studio/maker.js`, `CORAL_STUDIO_MAKER`
 - coral-tree: Coral tree. A braided trunk opening into a lacy crown, or tendrils, seaweed and a pearl flame. `web/sdk/src/recipes/components/lbundle.js`, see The coral tree below
 - weeping-tendril-willow: Weeping tendril willow. A willow whose curtains are long sea-green tendrils with coral beads. `web/sdk/src/recipes/hybrid/index.js`, `HYBRID_ELEMENTS['component-hybrid-tree-weeping-tendril-willow']`
 - coral-tipped-spire: Coral-tipped spire. A tall spire in a peach fur of cilia, a glowing bulb at every tip. `web/sdk/src/recipes/hybrid/index.js`, `HYBRID_ELEMENTS['component-hybrid-tree-coral-tipped-spire']`
