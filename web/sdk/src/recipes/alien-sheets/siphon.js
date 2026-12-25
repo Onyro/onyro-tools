@@ -141,13 +141,13 @@ export function siphonMesh(K0, level = 0) {
   // ---- the base: soft masses round the feet, crowded with round buds
   const W2 = K.baseWidth * 0.5, G = [];
   for (let i = 0; i < K.mounds; i++) {
-    const t = towers[i % towers.length], a = a0 + i * 2.1 + R() * 1.2, d = lerp(t.rf * 0.6, W2 * 0.55, R()), c = [t.b[0] + Math.cos(a) * d, 0, t.b[2] + Math.sin(a) * d];
-    const s = (0.6 + 0.6 * R()) * W2 * 0.32, rz = s * (0.7 + 0.4 * R()), h = K.moundHeight * H * (0.55 + 0.6 * R()) * (1 - 0.3 * d / W2) * 0.8;
+    const t = towers[i % towers.length], a = a0 + i * 2.1 + R() * 1.2, dr = R(), s = (0.6 + 0.6 * R()) * W2 * 0.32, d = lerp(t.rf * 0.6, Math.min(W2 * 0.55, t.rf + s * 0.45), dr), c = [t.b[0] + Math.cos(a) * d, 0, t.b[2] + Math.sin(a) * d], Q = rngOf(K.seed * 131 + i * 17 + 5);   /* the buds draw their own numbers: a level without them grows the same colony */
+    const rz = s * (0.7 + 0.4 * R()), h = K.moundHeight * H * (0.55 + 0.6 * R()) * (1 - 0.3 * d / W2) * 0.8;
     const v0 = mound(B, { c, rx: s, rz, h, lumps: K.lumps * 0.7, scale: Math.max(0.3, s * 0.35), rings: LV.mRings, segs: LV.mSegs, part: 4, seed: K.seed + i * 13, seed01: R(), lobes: 2 + (i % 3), lobeDepth: 0.16, thick: 0.9, round: 0.9 });
     /* the buds sit on the mound itself: a point of its skin, a little out along its normal */
     const n = LV.bud ? Math.round(K.buds * 210) : 0, r0 = Math.min(s, rz) * 0.13, W1 = LV.mSegs + 1; for (let b = 0; b < n; b++) {
-      const q = Math.sqrt((b + 0.5) / n), y = Math.min(LV.mRings - 1.001, Math.asin(q) * 2 / Math.PI * LV.mRings), x = (((b * 0.381966 + 0.04 * R()) % 1) * LV.mSegs), k = Math.floor(y), j = Math.floor(x), fy = y - k, fx = x - j, at = (A) => [0, 1, 2].map((q3) => { const g = (kk, jj) => A[(v0 + kk * W1 + jj) * 3 + q3]; return lerp(lerp(g(k, j), g(k, j + 1), fx), lerp(g(k + 1, j), g(k + 1, j + 1), fx), fy); });
-      const p = at(B.pos), nn = at(B.nrm), r = r0 * (0.35 + 1.15 * Math.pow(R(), 3)) * (1.2 - 0.6 * q); G.push({ p: [p[0] + nn[0] * r * 0.4, p[1] + nn[1] * r * 0.4, p[2] + nn[2] * r * 0.4], r, squash: 0.95 + 0.4 * R(), part: 7, seed: R(), thick: 0.35 }); }
+      const q = Math.sqrt((b + 0.5) / n), y = Math.min(LV.mRings - 1.001, Math.asin(q) * 2 / Math.PI * LV.mRings), x = (((b * 0.381966 + 0.04 * Q()) % 1) * LV.mSegs), k = Math.floor(y), j = Math.floor(x), fy = y - k, fx = x - j, at = (A) => [0, 1, 2].map((q3) => { const g = (kk, jj) => A[(v0 + kk * W1 + jj) * 3 + q3]; return lerp(lerp(g(k, j), g(k, j + 1), fx), lerp(g(k + 1, j), g(k + 1, j + 1), fx), fy); });
+      const p = at(B.pos), nn = at(B.nrm), r = r0 * (0.35 + 1.15 * Math.pow(Q(), 3)) * (1.2 - 0.6 * q); G.push({ p: [p[0] + nn[0] * r * 0.4, p[1] + nn[1] * r * 0.4, p[2] + nn[2] * r * 0.4], r, squash: 0.95 + 0.4 * Q(), part: 7, seed: Q(), thick: 0.35 }); }
   }
   if (LV.bud && G.length) beads(B, G, { rings: LV.bud[0], segs: LV.bud[1] });
   // ---- the young: the same tower, small, round the base's edge
