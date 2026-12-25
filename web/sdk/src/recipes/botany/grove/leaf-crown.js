@@ -292,7 +292,7 @@ function makeLeafTemplates(o) {
   const F = { ...formOf(o.form ?? o.leaf ?? (typeof o.species === 'string' ? o.species : null) ?? 'beech', !!o.lean), ...(o.over ?? null) }, fam = F.family;
   const nLeaves = o.leaves ?? F.leaves, len0 = o.len ?? F.len, nv = o.variants ?? CROWN.variants, seed = o.seed ?? 7, ns = o.stations ?? F.stations, sides = (o.sides ?? CROWN.sides) === 2 ? 2 : 1;
   const row = shapeRow(o.shape ?? F.shape), outline = leafOutline(row), pk = Math.max(0.12, Math.min(0.9, row.peak ?? 0.42)), SS = simpleStations(row, ns, pk, F.lobeSamples), ST = simpleStations(row, o.tipStations ?? F.tipStations, pk, F.lobeSamples), stSide = SS.st, stTip = ST.st;
-  const PLAIN = fam === 'simple' && !F.strip && !F.shoot && !F.rib && !(row.lobes > 0), FN = PLAIN && o.fine ? Array.from({ length: o.fine }, (_, i) => 0.5 - 0.5 * Math.cos(Math.PI * (i + 1) / (o.fine + 1))) : null;   /* o.fine: points a side, closer together at the base and the tip, where the edge turns */
+  const PLAIN = fam === 'simple' && !F.strip && !F.shoot && !F.rib && !(row.lobes > 0) && !SS.mul, FN = PLAIN && o.fine ? Array.from({ length: o.fine }, (_, i) => 0.5 - 0.5 * Math.cos(Math.PI * (i + 1) / (o.fine + 1))) : null;   /* o.fine: points a side, closer together at the base and the tip, where the edge turns; a toothed edge keeps its own */
   if (F.widen) { SS.mul = stSide.map((_, i) => (SS.mul?.[i] ?? 1) * F.widen); ST.mul = stTip.map((_, i) => (ST.mul?.[i] ?? 1) * F.widen); }   /* a leaf of one or two stations is a kite with less area than the polygon; widen gives the area back */
   const variants = [];
   for (let v = 0; v < nv; v++) {
