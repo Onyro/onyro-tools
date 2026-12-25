@@ -4,7 +4,7 @@ import * as THREE from 'three/webgpu';
 import * as TSL from 'three/tsl';
 import { elementOf, growShape } from '/pieces.js';
 import { guardCompileAsync } from '/sdk/src/speed/compile-guard.js';
-const { Fn, cameraPosition, color, exp, float, instancedBufferAttribute, length, max, mix, mod, mx_noise_float, positionView, positionWorld, positionWorldDirection, pow, smoothstep, uniform, uv, vec2, vec3 } = TSL;
+const { Fn, color, dot, exp, float, instancedBufferAttribute, length, max, mix, mod, mx_noise_float, positionView, positionWorld, positionWorldDirection, screenUV, smoothstep, uniform, uv, vec2, vec3 } = TSL;
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), ease = (t) => t * t * t * (t * (6 * t - 15) + 10);
 
 export async function openStage({ canvas, pieces, at, first, onLost, calm }) {
@@ -16,12 +16,14 @@ export async function openStage({ canvas, pieces, at, first, onLost, calm }) {
   let stop = false; const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(FOV, 1, 0.05, 200);
 
   // ---- the air: one colour for the haze, the horizon and the far ground, so there is no edge anywhere
-  const air = uniform(new THREE.Color()), deep = uniform(new THREE.Color()), floor = uniform(new THREE.Color()), near = uniform(8), far = uniform(26), eyeAt = uniform(new THREE.Vector3());
+  const air = uniform(new THREE.Color()), deep = uniform(new THREE.Color()), floor = uniform(new THREE.Color()), near = uniform(8), far = uniform(26), eyeAt = uniform(new THREE.Vector3()), stand = uniform(new THREE.Vector3()), wide = uniform(1.6);
   const haze = smoothstep(near, far, length(positionView));
-  scene.fogNode = TSL.fog(air, haze);
-  scene.backgroundNode = Fn(() => { const y = positionWorldDirection.y, n = mx_noise_float(positionWorldDirection.mul(vec3(2.2, 5, 2.2)).add(vec3(0, time.mul(0.02), 0))); return mix(air, deep, smoothstep(0.0, 0.55, max(y, 0).add(n.mul(0.05)))); })();
+  /* the haze glows behind the piece in front and falls dark toward the edges; the far ground, the horizon and the mist all take this one colour */
+  const glow = Fn(() => { const c = screenUV.sub(vec2(0.5, 0.42)).mul(vec2(wide, 1.25)); return exp(dot(c, c).mul(-3.4)); })(), mist = mix(air.mul(0.3), air.mul(1.75), glow);
+  scene.fogNode = TSL.fog(mist, haze);
+  scene.backgroundNode = Fn(() => { const y = positionWorldDirection.y, n = mx_noise_float(positionWorldDirection.mul(vec3(2.2, 5, 2.2)).add(vec3(0, time.mul(0.02), 0))); return mix(mist, deep, smoothstep(0.02, 0.62, max(y, 0).add(n.mul(0.07))).mul(0.85)); })();
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(400, 400).rotateX(-Math.PI / 2), new THREE.MeshStandardNodeMaterial({ roughness: 0.95, metalness: 0 })); ground.receiveShadow = true;
-  ground.material.colorNode = Fn(() => { const p = positionWorld.xz, n = mx_noise_float(vec3(p.x.mul(0.9), 0, p.y.mul(0.9))).mul(0.5).add(mx_noise_float(vec3(p.x.mul(5), 3, p.y.mul(5))).mul(0.25)); return floor.mul(n.mul(0.35).add(1)); })(); scene.add(ground);
+  ground.material.colorNode = Fn(() => { const p = positionWorld.xz, n = mx_noise_float(vec3(p.x.mul(0.9), 0, p.y.mul(0.9))).mul(0.5).add(mx_noise_float(vec3(p.x.mul(5), 3, p.y.mul(5))).mul(0.25)); const q = p.sub(stand.xz), pool = exp(dot(q, q).mul(-0.055)); return floor.mul(n.mul(0.4).add(1)).mul(pool.mul(0.9).add(0.1)); })(); scene.add(ground);
 
   // ---- light: a warm key, a cool fill, a strong rim from behind that draws every edge
   const SUN = new THREE.Vector3(0.52, 0.72, 0.46).normalize(), key = new THREE.DirectionalLight(0xfff0dc, 3.1), rim = new THREE.DirectionalLight(0xdce8ff, 2.6), fill = new THREE.DirectionalLight(0xbccbf0, 0.7), hemi = new THREE.HemisphereLight(0xdfe8ff, 0x6a625c, 0.75);
@@ -38,8 +40,8 @@ export async function openStage({ canvas, pieces, at, first, onLost, calm }) {
     const motes = new THREE.Sprite(m); motes.count = n; motes.frustumCulled = false; motes.renderOrder = 5; scene.add(motes); }
 
   // ---- the places: a path that weaves, so the next piece always waits in the haze beside the one in front
-  let R = 6, D = 10, W = 1, H = 1; const spot = (i, out) => out.set((i % 2 ? 1 : -1) * D * 0.27, 0, -i * D), a = new THREE.Vector3(), b = new THREE.Vector3();
-  const P = pieces.map((p, i) => { const g = new THREE.Group(); scene.add(g); return { ...p, i, g, state: '', mesh: null, air: new THREE.Color(p.air), deep: new THREE.Color(p.air).multiplyScalar(0.16), floor: new THREE.Color(p.air).lerp(new THREE.Color('#8b8177'), 0.35).multiplyScalar(0.8) }; });
+  let R = 6, D = 10, W = 1, H = 1; const spot = (i, out) => out.set((i % 2 ? 1 : -1) * D * 0.2, 0, -i * D), a = new THREE.Vector3(), b = new THREE.Vector3();
+  const P = pieces.map((p, i) => { const g = new THREE.Group(); scene.add(g); return { ...p, i, g, state: '', mesh: null, air: new THREE.Color(p.air), deep: new THREE.Color(p.air).multiplyScalar(0.16), floor: new THREE.Color(p.air).lerp(new THREE.Color('#8b8177'), 0.18).multiplyScalar(0.85) }; });
 
   /** the name, large, standing behind its piece */
   function nameplate(p) {
@@ -47,7 +49,7 @@ export async function openStage({ canvas, pieces, at, first, onLost, calm }) {
     const c = document.createElement('canvas'), x = c.getContext('2d'), px = phone ? 150 : 230, font = `500 ${px}px Inter, ui-sans-serif, system-ui, sans-serif`; x.font = font; if ('letterSpacing' in x) x.letterSpacing = `${-px * 0.045}px`;
     const w = Math.max(...lines.map((l) => x.measureText(l).width)) + px * 0.2; c.width = Math.ceil(w); c.height = Math.ceil(lines.length * px * 0.98 + px * 0.3); x.font = font; if ('letterSpacing' in x) x.letterSpacing = `${-px * 0.045}px`; x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle';
     lines.forEach((l, k) => x.fillText(l, c.width / 2, (k + 0.62) * px * 0.98)); const t = new THREE.CanvasTexture(c); t.anisotropy = 4;
-    const o = uniform(0), m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false }); m.fog = false; m.colorNode = mix(air.mul(3.2), color('#ece8df'), 0.72); m.opacityNode = TSL.texture(t).a.mul(o);
+    const o = uniform(0), m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false }); m.fog = false; m.colorNode = mix(air.mul(3.4), color('#ece8df'), 0.3); m.opacityNode = TSL.texture(t).a.mul(o).mul(mix(0.5, 1, smoothstep(0, 0.75, uv().y)));
     const mesh = new THREE.Mesh(new THREE.PlaneGeometry(c.width / c.height, 1), m); mesh.renderOrder = -1; mesh.userData = { o, lines: lines.length, ratio: c.width / c.height, free() { t.dispose(); m.dispose(); mesh.geometry.dispose(); } }; return mesh;
   }
   function layPlate(p) { const m = p.plate, back = R * 0.42, wide = 2 * tan * (R + back) * (W / H) * (W / H < 0.9 ? 0.92 : 0.86), h = Math.min(wide / m.userData.ratio, (W / H < 0.9 ? 1.1 : 1.75) * (m.userData.lines > 1 ? 1.75 : 1)); m.scale.setScalar(h); m.position.set(0, (W / H < 0.9 ? 2.9 : 1.75) , -back); }
@@ -81,7 +83,7 @@ export async function openStage({ canvas, pieces, at, first, onLost, calm }) {
   // ---- the eye
   function size() {
     W = canvas.clientWidth || innerWidth; H = canvas.clientHeight || innerHeight; if (!W || !H) return; const asp = W / H; renderer.setPixelRatio(ratio); renderer.setSize(W, H, false); camera.aspect = asp;
-    R = Math.max((2.75 * 1.5) / (2 * tan), (3.1 * 1.12) / (2 * tan * asp)); D = Math.max(9.5, R * 1.35); near.value = R + 1.6; far.value = R + D * 1.75; P.forEach((p) => { spot(p.i, p.g.position); if (p.plate) layPlate(p); }); camera.updateProjectionMatrix(); wake();
+    R = Math.max((2.75 * 1.5) / (2 * tan), (3.1 * 1.12) / (2 * tan * asp)); D = Math.max(9.5, R * 1.35); near.value = R + 1.4; far.value = R + D * 1.6; wide.value = Math.max(0.7, asp * 0.95); P.forEach((p) => { spot(p.i, p.g.position); if (p.plate) layPlate(p); }); camera.updateProjectionMatrix(); wake();
   }
   let was = -1, rolled = 0, pos = at(), yaw = 0, pitch = 0, vy = 0, vp = 0, held = false, last = performance.now(), awake = last, on = true, raf = 0, px = 0, py = 0, mx = 0, my = 0, slow = 0;
   const wake = () => { awake = performance.now(); if (!raf && on && !stop) { last = performance.now(); raf = requestAnimationFrame(frame); } };
@@ -96,7 +98,7 @@ export async function openStage({ canvas, pieces, at, first, onLost, calm }) {
     const Y = yaw + mx * 0.09, T = clamp(0.1 + pitch - my * 0.05, 0.015, 1.1), r = R * (1 + off * 0.04), lift = tall + off * 0.12;
     camera.position.set(cx + Math.sin(Y) * Math.cos(T) * r, Math.max(0.22, lift + Math.sin(T) * r), cz + Math.cos(Y) * Math.cos(T) * r); camera.lookAt(cx + (b.x - a.x) * (s - ease(Math.min(1, f / 0.62))) * 0.35, lift - (W / H < 0.9 ? 0.45 : 0.02), cz); eyeAt.value.copy(camera.position);
     const A = P[i], N = P[j]; air.value.copy(A.air).lerp(N.air, s); deep.value.copy(A.deep).lerp(N.deep, s); floor.value.copy(A.floor).lerp(N.floor, s);
-    key.target.position.set(cx, 1.2, a.z + (b.z - a.z) * s); key.position.copy(key.target.position).addScaledVector(SUN, 11); rim.target.position.copy(key.target.position); rim.position.copy(key.target.position).add(b.set(-3.5, 4.2, -6)); fill.target.position.copy(key.target.position); fill.position.copy(key.target.position).add(b.set(-6, 2.5, 5));
+    key.target.position.set(cx, 1.2, a.z + (b.z - a.z) * s); stand.value.copy(key.target.position); key.position.copy(key.target.position).addScaledVector(SUN, 11); rim.target.position.copy(key.target.position); rim.position.copy(key.target.position).add(b.set(-3.5, 4.2, -6)); fill.target.position.copy(key.target.position); fill.position.copy(key.target.position).add(b.set(-6, 2.5, 5));
     ground.position.set(camera.position.x, 0, camera.position.z);
     for (const p of P) { if (p.mesh) p.mesh.castShadow = Math.abs(p.i - pos) < 0.75; p.g.visible = !!p.mesh && p.i > pos - 1.15 && p.i < pos + 2.6; if (p.plate) p.plate.userData.o.value = 0.92 * ease(clamp(1 - Math.abs(p.i - pos) * 1.7, 0, 1)); if (p.plate) p.plate.visible = p.plate.userData.o.value > 0.003; if (p.plate?.visible) { p.plate.quaternion.copy(camera.quaternion); const dx = p.g.position.x - camera.position.x, dz = p.g.position.z - camera.position.z, l = (R * 0.42) / Math.hypot(dx, dz); p.plate.position.x = dx * l; p.plate.position.z = dz * l; } }
     renderer.render(scene, camera); onmove?.(pos); if (idle > 700 || Math.abs(w2 - pos) < 0.02) tend();
