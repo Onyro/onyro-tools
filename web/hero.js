@@ -10,11 +10,11 @@ const here = () => Math.round(at()), place = (v) => scrollTo({ top: root.offsetT
 /* the arrows glide the camera along the path, and the page's scroll goes with it; a hand on the wheel or the screen takes over at once */
 let ride = null; const drop = () => { if (!ride) return; ride.kill(); ride = null; S?.glide(null); };
 function go(i) {
-  i = Math.min(N - 1, Math.max(0, i)); if (calm) return place(i); const o = { v: S ? S.pos : at() }; let set = null; ride?.kill();
+  i = Math.min(N - 1, Math.max(0, i)); if (calm) return place(i); const o = { v: root.classList.contains('live') ? S.pos : at() }; let set = null; ride?.kill();
   ride = gsap.to(o, { v: i, duration: Math.min(3, 1.7 + 0.25 * Math.max(0, Math.abs(i - o.v) - 1)), ease: 'sine.inOut', onUpdate() { if (set !== null && Math.abs(scrollY - set) > 4) return drop(); S?.glide(o.v); place(o.v); set = scrollY; }, onComplete() { ride = null; S?.glide(null); } }); ride.to = i;
 }
 const step = (d) => go((ride ? ride.to : here()) + d);
-addEventListener('wheel', (e) => { if (Math.abs(e.deltaY) >= Math.abs(e.deltaX)) drop(); }, { passive: true }); addEventListener('touchstart', drop, { passive: true });
+addEventListener('wheel', (e) => { if (Math.abs(e.deltaY) >= Math.abs(e.deltaX)) drop(); }, { passive: true }); addEventListener('touchstart', (e) => { if (!e.target.closest?.('.step')) drop(); }, { passive: true });   /* a second tap on an arrow counts on from the first */
 
 function still(i) {
   for (const k of [i, i + 1]) if (pieces[k] && !$('still').querySelector(`[data-i="${k}"]`)) { const m = Object.assign(new Image(), { src: `/stage/${pieces[k].id}.webp`, alt: '', decoding: 'async' }); m.dataset.i = k; $('still').append(m); }
@@ -29,7 +29,7 @@ function words(i) {
 const top = document.querySelector('.top'); function moved() { const a = at(), i = Math.round(a); $('bar').style.transform = `scaleX(${a / (N - 1)})`; if (i !== shown) { shown = i; words(i); if (!root.classList.contains('live')) still(i); } top.classList.toggle('past', scrollY > root.offsetTop + root.offsetHeight - top.offsetHeight); S?.wake(); }
 addEventListener('scroll', moved, { passive: true }); addEventListener('resize', () => { S?.size(); moved(); });
 $('prev').onclick = () => step(-1); $('next').onclick = () => step(1);
-addEventListener('keydown', (e) => { if (e.altKey || e.ctrlKey || e.metaKey || (e.target !== document.body && !root.contains(e.target)) || scrollY > root.offsetTop + root.offsetHeight - innerHeight / 2) return; if (e.key === 'ArrowRight') step(1); else if (e.key === 'ArrowLeft') step(-1); else return; e.preventDefault(); });
+addEventListener('keydown', (e) => { if (/^( |PageUp|PageDown|Home|End|ArrowUp|ArrowDown)$/.test(e.key)) drop(); if (e.altKey || e.ctrlKey || e.metaKey || (e.target !== document.body && !root.contains(e.target)) || scrollY > root.offsetTop + root.offsetHeight - innerHeight / 2) return; if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return; e.preventDefault(); if (!e.repeat) step(e.key === 'ArrowRight' ? 1 : -1); });
 
 // a drag goes round the piece; up and down on a touch screen stays the page's own scroll
 { let p = null; canvas.addEventListener('pointerdown', (e) => { if (e.button) return; p = { x: e.clientX, y: e.clientY, t: e.timeStamp }; canvas.setPointerCapture(e.pointerId); canvas.classList.add('held'); });

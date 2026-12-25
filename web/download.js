@@ -98,7 +98,7 @@ export function stl(parts, name) {
 /** fewer triangles for a phone: each part keeps its share of the most */
 async function lighter(parts, most) {
   const [, T] = count(parts); if (T <= most) return parts; const { MeshoptSimplifier: S } = await import('three/addons/libs/meshopt_simplifier.module.js'); await S.ready;
-  const out = parts.map((g) => { const goal = Math.max(36, Math.floor((g.idx.length / 3) * (most / T)) * 3); let [idx] = S.simplify(g.idx, g.pos, 3, goal, 1, []); if (idx.length > goal * 1.15 && S.simplifySloppy) [idx] = S.simplifySloppy(g.idx, g.pos, 3, null, goal, 1); return pack({ ...g, idx: Uint32Array.from(idx) }); }); out.size = parts.size; return out;
+  const out = parts.map((g) => { const goal = Math.max(36, Math.floor((g.idx.length / 3) * (most / T)) * 3); let [idx] = S.simplifyWithAttributes(g.idx, g.pos, 3, g.col, 3, [0.6, 0.6, 0.6], null, goal, 1, []); if (idx.length > goal * 1.15 && S.simplifySloppy) [idx] = S.simplifySloppy(g.idx, g.pos, 3, null, goal, 1); return pack({ ...g, idx: Uint32Array.from(idx) }); }); out.size = parts.size; return out;
 }
 /* AR viewers read colour from a picture only: every triangle has four pixels of its own in it, set so that the blend between its corners is exact */
 export async function usdz(parts0, name) {
