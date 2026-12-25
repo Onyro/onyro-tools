@@ -57,9 +57,9 @@ export async function openStage({ canvas, pieces, at, first, onLost, calm }) {
     const o = uniform(0), told = TSL.attribute('say', 'vec3'), m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false }); m.fog = false; m.positionNode = TSL.positionLocal.add(vec3(0, told.x, 0)); m.colorNode = mix(air.mul(3.4), color('#ece8df'), 0.3); m.opacityNode = TSL.texture(t).a.mul(o).mul(told.y).mul(mix(0.5, 1, smoothstep(0, 0.75, told.z)));
     const put = () => { L.forEach((q, n) => { for (let v = 0; v < 4; v++) { SAY[(n * 4 + v) * 3] = q.y; SAY[(n * 4 + v) * 3 + 1] = q.a; } }); say.needsUpdate = true; };
     /* the letters rise one after another a moment after the piece arrives, and slip away as it leaves */
-    const speak = (yes) => { mesh.userData.said = yes; gsap.killTweensOf(L); if (calm) { for (const q of L) { q.y = 0; q.a = yes ? 1 : 0; } return put(); } mesh.userData.seen = true;
+    const speak = (yes) => { mesh.userData.said = yes; gsap?.killTweensOf(L); if (calm) { for (const q of L) { q.y = 0; q.a = yes ? 1 : 0; } return put(); } mesh.userData.seen = true;
       if (yes) gsap.fromTo(L, { y: -0.3, a: 0 }, { y: 0, a: 1, duration: 0.95, ease: 'expo.out', stagger: 0.035, delay: 0.2, onUpdate: put }); else gsap.to(L, { y: 0.16, a: 0, duration: 0.26, ease: 'power2.in', stagger: 0.01, onUpdate: put }); };
-    const mesh = new THREE.Mesh(g, m); mesh.renderOrder = -1; mesh.userData = { o, speak, said: false, lines: lines.length, ratio: cw / ch, free() { gsap.killTweensOf(L); t.dispose(); m.dispose(); g.dispose(); } }; return mesh;
+    const mesh = new THREE.Mesh(g, m); mesh.renderOrder = -1; mesh.userData = { o, speak, said: false, lines: lines.length, ratio: cw / ch, free() { gsap?.killTweensOf(L); t.dispose(); m.dispose(); g.dispose(); } }; return mesh;
   }
   function layPlate(p) { const m = p.plate, back = R * 0.42, wide = 2 * tan * (R + back) * (W / H) * (W / H < 0.9 ? 0.92 : 0.86), h = Math.min(wide / m.userData.ratio, (W / H < 0.9 ? 1.1 : 1.75) * (m.userData.lines > 1 ? 1.75 : 1)); m.scale.setScalar(h); m.position.set(0, (W / H < 0.9 ? 2.9 : 1.75) , -back); }
 
