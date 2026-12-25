@@ -2331,7 +2331,7 @@ function* fillCrownColoursSteps(P, g, nb, lean = false) {
  * each leaf its own colour within a narrow spread: the sun and open sky (young outer leaves lighter and yellower), the leaf's own number (a little warmer
  * or bluer, lighter or darker), a lighter base toward the stalk, and the odd one turned: about 2 in 100 yellowed, 1.5 in 100 browning at the tip (never a speckle: one leaf, one colour)
  */
-  let pLk = -1, pRid = -1, petal = false; const PETAL = kindId('petal'), uvL = lean && P.crown.family !== 'blossom' && P.crown.twig == null && P.crown.cut == null ? g.attributes.uv?.array : null, ROW = uvL ? crownKind(P.crown.form, P.crown.family) : 0;
+  let pLk = -1, petal = false; const PETAL = kindId('petal'), uvL = lean && P.crown.family !== 'blossom' && P.crown.twig == null && P.crown.cut == null ? g.attributes.uv?.array : null, ROW = uvL ? crownKind(P.crown.form, P.crown.family) : 0;
   const lk = P.crown.lk, lv = P.crown.lv, bloom = U.bloom?.value ?? 0, flw = U.flower.value;
   for (let i = nb; i < N; i++) {
     if (((i - nb) & 4095) === 4095 && due()) yield;
@@ -2344,7 +2344,7 @@ function* fillCrownColoursSteps(P, g, nb, lean = false) {
       if (h < 0.02) { const k = 0.65; cr += (L * 1.9 - cr) * k; cg += (L * 1.45 - cg) * k; cb += (L * 0.25 - cb) * k; }
       else if (h < 0.035) { const k = 0.5 * Math.min(1, Math.max(0, (v - 0.35) / 0.4)); cr += (L * 1.5 - cr) * k; cg += (L * 0.95 - cg) * k; cb += (L * 0.45 - cb) * k; }
     }
-    if (lk && (lk[i] !== pLk || rid[i] !== pRid)) { pLk = lk[i]; pRid = rid[i]; petal = bloom > 0 && ((pLk * 37.13) % 1) < bloom * (0.55 + 0.9 * tt); }
+    if (lk && lk[i] !== pLk) { pLk = lk[i]; petal = bloom > 0 && ((pLk * 37.13) % 1) < bloom * (0.55 + 0.9 * tt); }
     if (P.crown.family === 'blossom' || TWIGS[P.crown.twig]?.kind === 'flower') {   /* petals: the Blossom colour, each cluster a little paler or pinker */
       const h = lk[i], pk = (h * 7.13) % 1, v = 0.9 + 0.1 * tt + 0.08 * ((h * 13.7) % 1 - 0.5); cr = flw.r * v; cg = flw.g * v * (1 - 0.16 * pk); cb = flw.b * v * (1 - 0.09 * pk);
     } else if (petal) { const k = (0.78 + 0.32 * tt) * lift; cr = flw.r * k; cg = flw.g * k; cb = flw.b * k; }   /* a crown in bloom, the flowers on the sunlit outside first (one leaf, one colour) */
@@ -2566,6 +2566,7 @@ function splitCrown(THREE, P) {
 function splitColours(P) {
   const S = P.crownSplit; if (!S) return; const from = P.solidGeo.attributes.sbA.array, to = S.leaf.attributes.sbA.array, o = P.crown.nb * 4, amb = P.U.ambient?.value ?? 0.75;
   for (let i = 0; i < to.length; i += 4) { to[i] = from[o + i]; to[i + 1] = from[o + i + 1]; to[i + 2] = from[o + i + 2]; to[i + 3] = 1 - amb * (1 - from[o + i + 3]); }
+  { const B = P.solidGeo.attributes.sbB.array, U = S.leaf.attributes.uv; for (let i = 0; i < U.array.length; i += 2) { U.array[i] = B[o + i * 2]; U.array[i + 1] = B[o + i * 2 + 1]; } U.needsUpdate = true; }   /* a leaf that turned flower, or back, takes its row along */
   S.leaf.attributes.sbA.needsUpdate = true; for (const k of ['sbA', 'sbB', 'sbC', 'sbD', 'sbE']) S.bark.attributes[k].needsUpdate = true;
 }
 export const __splitCrown = splitCrown;
