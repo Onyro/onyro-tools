@@ -12,6 +12,7 @@ export async function warmObjects(ctx, objects) {
   let clear = true; objects.traverse?.((o) => { if (o.isMesh && [].concat(o.material).some((m) => m?.transparent)) clear = false; }); if (!clear) return false;
   /* ctx.target(): one target or a list, one per pass the objects draw in ({ rt, mrt, name, admit(material) }: a pass that draws only some materials with their own shader). Each is compiled in turn
      through the one lock; the meshes a pass does not admit are hidden for its compile (they are not drawn: proxies or a build not yet shown) */
+  { const L = []; objects.traverse?.((o) => { if (o.isMesh) L.push(o); }); const q = rehearse(r, scene, camera, L), T = (ST.rehearsed ??= { built: 0, failed: 0, ms: 0 }); T.built += q.built; T.failed += q.failed; T.ms += q.ms; T.why ??= q.why; }   /* each text written once and thrown away, so the warm-up writes the one the frame asks for */
   guardCompileAsync(r); const ts = [].concat(ctx.target?.() ?? {}); ST.pending++; ST.passes ??= {};
   try {
     for (const t of ts) {
@@ -78,11 +79,10 @@ export async function warmSubject(ctx, root, { cap = 64 } = {}) {
     const G = o.geometry, lay = Object.keys(G?.attributes ?? {}).sort().map((k) => k + G.attributes[k].itemSize + (G.attributes[k].isInstancedBufferAttribute ? 'i' : '')).join(',') + (G?.index ? ':x' : '') + (o.isInstancedMesh ? ':I' : '') + (G?.isInstancedBufferGeometry ? ':IG' : '');
     const k = ms.map((m) => m.uuid).join('+') + '/' + lay + '/' + o.side; if (seen.has(k)) return; seen.add(k); const p = proxyOf(THREE, o, o.material); p.visible = true; g.add(p); });
   if (!g.children.length) return { proxies: 0, ms: 0, ok: true, release() {} };
-  const said = rehearse(ctx.renderer, ctx.scene, ctx.camera, g.children);   /* each text written once and thrown away, so the warm-up writes the one the frame asks for */
   let ok = false; try { ok = await warmObjects(ctx, g); } catch (e) { console.warn('[layer warm] subject:', e?.message ?? e); }
   const held = [...g.children]; g.clear(); ST.standins = (ST.standins ?? 0) + held.length; let done = false;
   const r = { proxies: held.length, ms: Math.round(performance.now() - t0), ok, release() { if (done) return; done = true; for (const p of held) { try { p.dispatchEvent({ type: 'dispose' }); } catch (e) { /* gone */ } } ST.standins = Math.max(0, ST.standins - held.length); held.length = 0; } };
-  ST.subject = { proxies: r.proxies, ms: r.ms, ok, rehearsed: said }; return r;
+  ST.subject = { proxies: r.proxies, ms: r.ms, ok }; return r;
 }
 
 export function installLayerWarm(ctx) { const W = (list) => rekeyWarm(ctx, list); globalThis[Symbol.for('lens.layerWarm')] = W; return W; }

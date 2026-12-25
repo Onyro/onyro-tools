@@ -7,9 +7,9 @@ export const LEAF_KEYS = ['lat', 'slant', 'curve', 'latK', 'sub', 'along', 'aspe
    within and between leaves; spots, dry the share of leaves with them; pattern a calathea's; margin a pale edge line; veinTint how yellow-white the veins are; wide makes the side veins broader (needles: the dark gaps between them); glow how much light comes through, over what the crown's own leaf light gives */
 const D = { lat: 7, slant: 0.3, curve: 0.1, latK: 0.6, sub: 0, along: 0, aspect: 0.33, mid: 0.045, net: 2.4, netK: 0.5, relief: 0.6, quilt: 0.5, gloss: 0.42, under: 0.8, pale: 0.45, thru: 0.5, tone: 0.2, spots: 0.25, dry: 0.25, pattern: 0, margin: 0, veinTint: 0.5, wide: 0, glow: 1.5 };
 export const KINDS = {
-  broad: { ...D },
-  oak: { ...D, lat: 6, slant: 0.33, curve: 0.02, latK: 0.75, aspect: 0.44, mid: 0.028, net: 2.2, netK: 0.55, relief: 0.75, quilt: 0.6, gloss: 0.4, pale: 0.6, thru: 0.55, spots: 0.35, dry: 0.3 },
-  beech: { ...D, lat: 8, slant: 0.24, curve: 0.02, latK: 0.7, relief: 0.7, quilt: 0.9, netK: 0.35 },
+  broad: { ...D, tone: 0.32, gloss: 0.35 },
+  oak: { ...D, lat: 6, slant: 0.33, curve: 0.02, latK: 0.75, aspect: 0.44, mid: 0.028, net: 2.2, netK: 0.55, relief: 0.75, quilt: 0.6, gloss: 0.36, pale: 0.6, thru: 0.55, tone: 0.32, spots: 0.35, dry: 0.3 },
+  beech: { ...D, lat: 8, slant: 0.24, curve: 0.02, latK: 0.7, relief: 0.7, quilt: 0.9, netK: 0.35, tone: 0.32, gloss: 0.32 },
   small: { ...D, lat: 5, slant: 0.35, latK: 0.25, netK: 0.2, aspect: 0.2, mid: 0.09, gloss: 0.36, pale: 0.8, spots: 0.1 },
   leaflet: { ...D, lat: 7, latK: 0.4, netK: 0.3, aspect: 0.2, mid: 0.07 },
   palmate: { ...D, lat: 1, latK: 0, mid: 0, net: 2.4, netK: 0.55 },
@@ -117,6 +117,7 @@ export function leafSurface(TSL, THREE, o) {
     col.assign(mix(col, mix(vec3(0.62, 0.45, 0.24).mul(Y.mul(1.6).add(0.01)), pale, step(0, a.w)), max(k0, 0).add(midL.mul(0.85)).min(0.92)).div(A.w.mul(step(0, a.w)).mul(0.7).add(1)).mul(float(1).add(min(k0, 0).mul(1.1)).add(blot.mul(d.x).mul(1.6))));
     /* a leaf's own tone: a few lighter and yellower, a few bluer */
     col.mulAssign(mix(vec3(1), vec3(1.12, 1.03, 0.8), fract(rnd.mul(17.3)).sub(0.5).mul(d.x).mul(1.6)));
+    col.mulAssign(float(1).add(fract(rnd.mul(5.71)).sub(0.5).mul(d.x).mul(1.5))); col.mulAssign(mix(vec3(1), vec3(0.6, 0.7, 0.62), step(0.88, fract(rnd.mul(11.9))).mul(min(d.x.mul(2.5), 1))));   /* lighter and darker neighbours; about one in eight is old and dark */
     /* the calathea's paint: dark tongues out of the midrib along every side vein, long and short in turn, on a pale silver-green, a green edge; the underside has little of it */
     If(d.w.greaterThan(0.01), () => {
       const i = floor(s), odd = i.sub(floor(i.mul(0.5)).mul(2)), reach = mix(float(0.42), float(0.74), odd).toVar('lfPr'), px = fract(s).sub(0.5).div(0.34), py = au.sub(reach.mul(0.56)).div(reach.mul(0.5)), rr = length(vec2(px, py)), aaP = max(fs.mul(3), 0.06), tongue = float(1).sub(smoothstep(float(1).sub(aaP), float(1).add(aaP), rr.add(blot.mul(0.25))));
@@ -129,7 +130,7 @@ export function leafSurface(TSL, THREE, o) {
     col.assign(mix(mix(col, vec3(0.62, 0.38, 0.13).mul(Y.mul(1.5).add(0.03)).mul(float(1).add(netL.mul(1.2))), dryK), col.mul(vec3(1.25, 0.95, 0.45)), burn.mul(0.8)));
     const spot = smoothstep(0.235, 0.275, t.w.mul(0.45).add(w.w.mul(0.55)).sub(0.5)).mul(step(float(1).sub(d.y), fract(rnd.mul(3.33)))).toVar('lfSpot'); col.assign(mix(col, vec3(0.3, 0.17, 0.08).mul(Y.add(0.05)), spot.mul(0.8)));
     /* the underside: paler, greyer */
-    const Yc = dot(col, LUM); col.assign(mix(col, mix(col, vec3(0.82, 1.06, 0.5).mul(Yc.add(0.006)), c.z), back)); outC.assign(vec4(max(col, 0), vein));
+    const Yc = dot(col, LUM); col.assign(mix(col, mix(col, vec3(0.82, 1.06, 0.5).mul(Yc.add(0.006)), c.z.mul(float(1).sub(vein.mul(0.45)))), back)); outC.assign(vec4(max(col, 0), vein));
     /* relief, as slopes (a height over a length): veins sunk on top and raised below, the blade bulging between them, the net's small fields */
     const hK = back.mul(2).sub(1), bulge = (L) => L.dd.mul(2).mul(smoothstep(0, L.w, float(0.5).sub(abs(L.dd)))).mul(L.k), groove = (L) => { const ad = float(0.5).sub(abs(L.dd)); return smoothstep(0, L.w.mul(0.7), ad).mul(float(1).sub(smoothstep(L.w.mul(0.7), L.w.mul(1.9), ad))).mul(sign(L.dd)).mul(L.k); };
     const across = bulge(L1).mul(b.w).mul(0.16).add(groove(L1).mul(b.z).mul(0.35 * GROOVE / 3).mul(a.w)).add(bulge(L2).mul(b.w).mul(0.1).mul(hasSub)).mul(hK).toVar('lfAcross'), sdir = vec2(dsu.div(A.z), dsv).toVar('lfSd');
@@ -144,7 +145,7 @@ export function leafSurface(TSL, THREE, o) {
     /** the roughness: the kind's wax near, the host's own value far */
     rough: (r0 = 0.72) => mix(float(r0), gS.z, near),
     /** the light through the leaf: richer and yellower than its face, brighter or darker along the veins by the kind; a midrib is thick and dark */
-    through: (c) => { const x = vec3(c), y = dot(x, LUM); return mix(x, max(mix(vec3(y), x, 1.25), 0).mul(mix(vec3(1), vec3(1.1, 1.06, 0.6), clamp(gV.z.sub(1).mul(2), 0, 1))).mul(gV.z), near).mul(max(float(1).add(gV.y.mul(near)), 0.1)); },
+    through: (c) => { const x = vec3(c), y = dot(x, LUM); return mix(x, max(mix(vec3(y), x, 1.25), 0).mul(mix(vec3(1), vec3(1.1, 1.06, 0.6), clamp(gV.z.sub(1).mul(2), 0, 1))).mul(gV.z), near).mul(max(float(1).add(gV.y.mul(near)), 0.1)).mul(mix(vec3(1), mix(vec3(0.62, 0.68, 0.7), vec3(1.42, 1.3, 1.0), fract(rnd.mul(9.17))), near)); },   /* young thin leaves glow, old ones hold the light back: about 1 on the mean */
     /** a view-space normal bent by the relief: the leaf's own two directions are read from the screen, so a leaf needs no tangents */
     normalView: (n0) => {
       const N = normalize(n0).toVar('lfN0'), k = sign(ux.x.mul(vx.y).sub(ux.y.mul(vx.x))), Pu = dpx.mul(vx.y).sub(dpy.mul(vx.x)).mul(k), Pv = dpy.mul(ux.x).sub(dpx.mul(ux.y)).mul(k);
