@@ -3,13 +3,15 @@
 import * as THREE from 'three/webgpu';
 import * as TSL from 'three/tsl';
 import { elementOf, growShape } from '/pieces.js';
-const { Fn, cameraPosition, color, exp, float, instancedBufferAttribute, length, max, mix, mod, mx_noise_float, positionView, positionWorld, positionWorldDirection, pow, smoothstep, time, uniform, uv, vec2, vec3 } = TSL;
+import { guardCompileAsync } from '/sdk/src/speed/compile-guard.js';
+const { Fn, cameraPosition, color, exp, float, instancedBufferAttribute, length, max, mix, mod, mx_noise_float, positionView, positionWorld, positionWorldDirection, pow, smoothstep, uniform, uv, vec2, vec3 } = TSL;
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), ease = (t) => t * t * t * (t * (6 * t - 15) + 10);
 
 export async function openStage({ canvas, pieces, at, first, onLost, calm }) {
+  const time = calm ? float(0) : TSL.time;
   const phone = innerWidth < 760, KEEP = phone ? 3 : 7, FOV = 34, tan = Math.tan((FOV * Math.PI) / 360);
   const renderer = new THREE.WebGPURenderer({ canvas, antialias: true }); let ratio = Math.min(devicePixelRatio, phone ? 1.5 : 1.75);
-  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05; renderer.shadowMap.enabled = true; await renderer.init();
+  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05; renderer.shadowMap.enabled = true; await renderer.init(); guardCompileAsync(renderer);
   renderer.onDeviceLost = (i) => { stop = true; onLost?.(i); };
   let stop = false; const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(FOV, 1, 0.05, 200);
 
@@ -32,7 +34,7 @@ export async function openStage({ canvas, pieces, at, first, onLost, calm }) {
     const m = new THREE.SpriteNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }), p = instancedBufferAttribute(new THREE.InstancedBufferAttribute(P, 3)), size = instancedBufferAttribute(new THREE.InstancedBufferAttribute(S, 1)), box = vec3(...B);
     const drift = p.add(vec3(time.mul(0.05), time.mul(0.03), 0)).add(vec3(TSL.sin(time.mul(0.3).add(p.z)).mul(0.2), 0, 0)), rel = mod(drift.sub(eyeAt.mul(vec3(1, 0, 1))), box).sub(vec3(B[0] / 2, 0.1, B[2] / 2));
     m.positionNode = rel.add(eyeAt.mul(vec3(1, 0, 1))); m.scaleNode = size;
-    const d = length(uv().sub(0.5)).mul(2), soft = smoothstep(1, 0.1, d), away = length(rel); m.colorNode = mix(air, color('#fff1dc'), 0.75); m.opacityNode = soft.mul(smoothstep(0.6, 2.4, away)).mul(smoothstep(13, 7, away)).mul(mix(0.75, 0.1, smoothstep(0.03, 0.06, size))); m.fog = false;
+    const d = length(uv().sub(0.5)).mul(2), soft = smoothstep(0.1, 1, d).oneMinus(), away = length(rel); m.colorNode = mix(air, color('#fff1dc'), 0.75); m.opacityNode = soft.mul(smoothstep(0.6, 2.4, away)).mul(smoothstep(7, 13, away).oneMinus()).mul(mix(0.75, 0.1, smoothstep(0.03, 0.06, size))); m.fog = false;
     const motes = new THREE.Sprite(m); motes.count = n; motes.frustumCulled = false; motes.renderOrder = 5; scene.add(motes); }
 
   // ---- the places: a path that weaves, so the next piece always waits in the haze beside the one in front
@@ -54,7 +56,7 @@ export async function openStage({ canvas, pieces, at, first, onLost, calm }) {
   let W0 = null, seq = 0; const wait = new Map();
   try { W0 = new Worker(new URL('./grow-worker.js', import.meta.url), { type: 'module' }); W0.onmessage = ({ data: d }) => { const j = wait.get(d.id); if (!j) return; wait.delete(d.id); d.error ? j[1](new Error(d.error)) : j[0](d); }; W0.onerror = () => { W0 = null; for (const j of wait.values()) j[1](new Error('no worker')); wait.clear(); }; } catch { W0 = null; }
   async function shapeOf(p, el) {
-    if (W0) try { const d = await new Promise((ok, no) => { wait.set(++seq, [ok, no]); W0.postMessage({ id: seq, of: p.of, knobs: p.knobs }); }), g = new THREE.BufferGeometry(); for (const [n, t] of Object.entries(d.attrs)) g.setAttribute(n, new THREE.BufferAttribute(t.array, t.itemSize, t.normalized)); if (d.index) g.setIndex(new THREE.BufferAttribute(d.index, 1)); return g; } catch (e) { console.warn('[stage]', p.name, e.message); }
+    if (W0) try { const d = await new Promise((ok, no) => { wait.set(++seq, [ok, no]); W0.postMessage({ id: seq, of: p.of, knobs: p.knobs }); }), g = new THREE.BufferGeometry(), shared = new Map(); for (const [n, t] of Object.entries(d.attrs)) { if (t.stride && !shared.has(t.array)) shared.set(t.array, new THREE.InterleavedBuffer(t.array, t.stride)); g.setAttribute(n, t.stride ? new THREE.InterleavedBufferAttribute(shared.get(t.array), t.itemSize, t.offset, t.normalized) : new THREE.BufferAttribute(t.array, t.itemSize, t.normalized)); } if (d.index) g.setIndex(new THREE.BufferAttribute(d.index, 1)); return g; } catch (e) { console.warn('[stage]', p.name, e.message); }
     return growShape(THREE, el, p.knobs);
   }
   const SUNU = uniform(SUN.clone());
@@ -64,29 +66,29 @@ export async function openStage({ canvas, pieces, at, first, onLost, calm }) {
       const el = await elementOf(p.of), g = await shapeOf(p, el); if (stop) return; g.computeBoundingBox(); const B = g.boundingBox, c = B.getCenter(new THREE.Vector3()), s = B.getSize(new THREE.Vector3()), k = Math.min((p.tall ?? 2.75) / s.y, 3.1 / Math.max(s.x, s.z));
       if (!p.mat) { const made = el.material({ THREE, TSL, SUN, SUNU, L: SUNU }, { ...el.defaults, ...p.knobs }); p.mat = made.mat ?? made; p.attach = made.attach; }
       const m = new THREE.Mesh(g, p.mat); m.castShadow = m.receiveShadow = true; m.scale.setScalar(k); m.position.set(-c.x * k, -B.min.y * k - 0.01, -c.z * k); p.attach?.(m); m.frustumCulled = false; p.high = s.y * k;
-      if (!p.mat.transparent) { const o = new THREE.Group(); o.add(m); await renderer.compileAsync(o, camera, scene).catch(() => {}); }
+      if (!p.mat.transparent) { const o = new THREE.Group(); o.add(m); await renderer.compileAsync(o, camera, scene).catch((e) => console.warn('[stage] warm', p.name, e.message)); }
       if (stop) return; p.g.add(m); p.mesh = m; p.state = 'here'; if (!p.plate) { p.plate = nameplate(p); p.g.add(p.plate); } layPlate(p); wake();
       if (p.i === Math.round(at())) { await settled(); first?.(); first = null; }
     } catch (e) { p.state = 'failed'; console.error('[stage]', p.name, e); }
   }
   let busy = false; async function tend() {
     if (busy || stop) return; busy = true;
-    try { for (;;) { const c = clamp(at(), 0, P.length - 1), near_ = [...P].sort((x, y) => Math.abs(x.i - c - 0.2) - Math.abs(y.i - c - 0.2)); for (const p of near_.slice(KEEP + 1)) if (p.mesh) { p.g.remove(p.mesh); p.mesh.geometry.dispose(); p.mesh = null; p.state = ''; }
+    try { for (;;) { const c = clamp(at(), 0, P.length - 1), near_ = [...P].sort((x, y) => Math.abs(x.i - c - 0.2) - Math.abs(y.i - c - 0.2)); for (const p of near_.slice(KEEP + 1)) { if (p.plate) { p.g.remove(p.plate); p.plate.userData.free(); p.plate = null; } if (p.mesh) { p.g.remove(p.mesh); p.mesh.geometry.dispose(); p.mesh = null; p.state = ''; } }
       const n = near_.slice(0, KEEP).find((p) => !p.state); if (!n || stop) break; await grow(n); await new Promise((r) => setTimeout(r, 60)); } } finally { busy = false; }
   }
   const settled = () => new Promise((r) => { let n = 0; const f = () => (++n > 3 ? r() : requestAnimationFrame(f)); requestAnimationFrame(f); });
 
   // ---- the eye
   function size() {
-    W = canvas.clientWidth || innerWidth; H = canvas.clientHeight || innerHeight; const asp = W / H; renderer.setPixelRatio(ratio); renderer.setSize(W, H, false); camera.aspect = asp;
+    W = canvas.clientWidth || innerWidth; H = canvas.clientHeight || innerHeight; if (!W || !H) return; const asp = W / H; renderer.setPixelRatio(ratio); renderer.setSize(W, H, false); camera.aspect = asp;
     R = Math.max((2.75 * 1.5) / (2 * tan), (3.1 * 1.12) / (2 * tan * asp)); D = Math.max(9.5, R * 1.35); near.value = R + 1.6; far.value = R + D * 1.75; P.forEach((p) => { spot(p.i, p.g.position); if (p.plate) layPlate(p); }); camera.updateProjectionMatrix(); wake();
   }
-  let pos = at(), yaw = 0, pitch = 0, vy = 0, vp = 0, held = false, last = performance.now(), awake = last, on = true, raf = 0, px = 0, py = 0, mx = 0, my = 0, slow = 0;
+  let was = -1, rolled = 0, pos = at(), yaw = 0, pitch = 0, vy = 0, vp = 0, held = false, last = performance.now(), awake = last, on = true, raf = 0, px = 0, py = 0, mx = 0, my = 0, slow = 0;
   const wake = () => { awake = performance.now(); if (!raf && on && !stop) { last = performance.now(); raf = requestAnimationFrame(frame); } };
   function frame(t) {
     raf = 0; if (stop || !on) return; const dt = Math.min(0.05, (t - last) / 1000) || 0.016; const gap = t - last; last = t;
-    if (gap > 30 && gap < 200) slow++; else slow = Math.max(0, slow - 0.5); if (slow > 45 && ratio > 1) { ratio = Math.max(1, ratio - 0.25); slow = 0; size(); }
-    const want = clamp(at(), 0, P.length - 1), f0 = Math.floor(want), fr = want - f0, idle = t - awake, w2 = idle > 260 && !held ? Math.round(want) : f0 + ease(clamp((fr - 0.12) / 0.76, 0, 1));   /* a pause on every piece; left alone, it always lands on one */
+    if (gap > 40 && gap < 200) slow++; else slow = Math.max(0, slow - 0.5); if (slow > 45 && ratio > 1) { ratio = Math.max(1, ratio - 0.25); slow = 0; size(); }
+    const want = clamp(at(), 0, P.length - 1), f0 = Math.floor(want), fr = want - f0, idle = t - awake; if (want !== was) { was = want; rolled = t; } const w2 = t - rolled > 260 ? Math.round(want) : f0 + ease(clamp((fr - 0.12) / 0.76, 0, 1));   /* a pause on every piece; left alone, it always lands on one */
     pos += (w2 - pos) * (calm ? 1 : 1 - Math.exp(-dt * 4.2)); const i = clamp(Math.floor(pos), 0, P.length - 1), j = Math.min(i + 1, P.length - 1), f = pos - i, off = Math.min(1, 2 * Math.min(f, 1 - f));
     if (!held) { yaw += vy * dt; pitch += vp * dt; vy *= Math.exp(-dt * 2.6); vp *= Math.exp(-dt * 5); if (off > 0.12) { yaw -= Math.round(yaw / (2 * Math.PI)) * 2 * Math.PI; yaw *= Math.exp(-dt * 5); vy *= Math.exp(-dt * 5); } pitch *= Math.exp(-dt * (off > 0.12 ? 5 : 0.4)); if (!calm && off < 0.05 && Math.abs(vy) < 0.4) yaw += dt * 0.09 * clamp(1 - (idle - 14000) / 4000, 0, 1); }
     mx += (px - mx) * (1 - Math.exp(-dt * 3)); my += (py - my) * (1 - Math.exp(-dt * 3));
@@ -96,7 +98,7 @@ export async function openStage({ canvas, pieces, at, first, onLost, calm }) {
     const A = P[i], N = P[j]; air.value.copy(A.air).lerp(N.air, s); deep.value.copy(A.deep).lerp(N.deep, s); floor.value.copy(A.floor).lerp(N.floor, s);
     key.target.position.set(cx, 1.2, a.z + (b.z - a.z) * s); key.position.copy(key.target.position).addScaledVector(SUN, 11); rim.target.position.copy(key.target.position); rim.position.copy(key.target.position).add(b.set(-3.5, 4.2, -6)); fill.target.position.copy(key.target.position); fill.position.copy(key.target.position).add(b.set(-6, 2.5, 5));
     ground.position.set(camera.position.x, 0, camera.position.z);
-    for (const p of P) { p.g.visible = !!p.mesh && p.i > pos - 1.15 && p.i < pos + 2.6; if (p.plate) p.plate.userData.o.value = 0.92 * ease(clamp(1 - Math.abs(p.i - pos) * 1.7, 0, 1)); if (p.plate) p.plate.visible = p.plate.userData.o.value > 0.003; if (p.plate?.visible) { p.plate.quaternion.copy(camera.quaternion); const dx = p.g.position.x - camera.position.x, dz = p.g.position.z - camera.position.z, l = (R * 0.42) / Math.hypot(dx, dz); p.plate.position.x = dx * l; p.plate.position.z = dz * l; } }
+    for (const p of P) { if (p.mesh) p.mesh.castShadow = Math.abs(p.i - pos) < 0.75; p.g.visible = !!p.mesh && p.i > pos - 1.15 && p.i < pos + 2.6; if (p.plate) p.plate.userData.o.value = 0.92 * ease(clamp(1 - Math.abs(p.i - pos) * 1.7, 0, 1)); if (p.plate) p.plate.visible = p.plate.userData.o.value > 0.003; if (p.plate?.visible) { p.plate.quaternion.copy(camera.quaternion); const dx = p.g.position.x - camera.position.x, dz = p.g.position.z - camera.position.z, l = (R * 0.42) / Math.hypot(dx, dz); p.plate.position.x = dx * l; p.plate.position.z = dz * l; } }
     renderer.render(scene, camera); onmove?.(pos); if (idle > 700 || Math.abs(w2 - pos) < 0.02) tend();
     if (idle < 18500 || Math.abs(w2 - pos) > 0.001 || held) raf = requestAnimationFrame(frame);
   }

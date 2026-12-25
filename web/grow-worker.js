@@ -4,7 +4,7 @@ import { elementOf, growShape } from '/pieces.js';
 self.onmessage = async ({ data: { id, of, knobs } }) => {
   try {
     const g = await growShape(THREE, await elementOf(of), knobs), attrs = {}, move = new Set();
-    for (const [n, a] of Object.entries(g.attributes)) { if (a.isInterleavedBufferAttribute) throw new Error('interleaved ' + n); attrs[n] = { array: a.array, itemSize: a.itemSize, normalized: a.normalized }; move.add(a.array.buffer); }
+    for (const [n, a] of Object.entries(g.attributes)) { const I = a.isInterleavedBufferAttribute, array = I ? a.data.array : a.array; attrs[n] = { array, itemSize: a.itemSize, normalized: a.normalized, ...(I ? { stride: a.data.stride, offset: a.offset } : {}) }; move.add(array.buffer); }   /* several attributes may share one array: it goes once and stays one */
     if (g.index) move.add(g.index.array.buffer);
     self.postMessage({ id, attrs, index: g.index?.array ?? null }, [...move]);
   } catch (e) { self.postMessage({ id, error: String(e?.message ?? e) }); }

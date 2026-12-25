@@ -17,7 +17,7 @@ function words(i) {
 function moved() { const a = at(), i = Math.round(a); $('bar').style.transform = `scaleX(${a / (N - 1)})`; if (i !== shown) { shown = i; words(i); if (!root.classList.contains('live')) still(i); } S?.wake(); }
 addEventListener('scroll', moved, { passive: true }); addEventListener('resize', () => { S?.size(); moved(); });
 $('prev').onclick = () => go(here() - 1); $('next').onclick = () => go(here() + 1);
-addEventListener('keydown', (e) => { if (e.altKey || e.ctrlKey || e.metaKey || e.target.closest?.('input, textarea, select') || scrollY > root.offsetTop + root.offsetHeight - innerHeight / 2) return; if (e.key === 'ArrowRight') go(here() + 1); else if (e.key === 'ArrowLeft') go(here() - 1); else return; e.preventDefault(); });
+addEventListener('keydown', (e) => { if (e.altKey || e.ctrlKey || e.metaKey || (e.target !== document.body && !root.contains(e.target)) || scrollY > root.offsetTop + root.offsetHeight - innerHeight / 2) return; if (e.key === 'ArrowRight') go(here() + 1); else if (e.key === 'ArrowLeft') go(here() - 1); else return; e.preventDefault(); });
 
 // a drag goes round the piece; up and down on a touch screen stays the page's own scroll
 { let p = null; canvas.addEventListener('pointerdown', (e) => { if (e.button) return; p = { x: e.clientX, y: e.clientY, t: e.timeStamp }; canvas.setPointerCapture(e.pointerId); canvas.classList.add('held'); });
