@@ -1,8 +1,9 @@
-// stage.js: the front page's opening: twenty pieces standing along a misty path. The page's own scroll carries the eye from one to the next, the arrows step left and right, a drag goes round the piece in front.
+// stage.js: the front page's opening: some forty pieces standing along a misty path. The page's own scroll carries the eye from one to the next, the arrows step left and right, a drag goes round the piece in front.
 // Shapes grow in a worker, nearest first; only the pieces near the eye are kept and drawn; the picture rests when nobody is there.
 import * as THREE from 'three/webgpu';
 import * as TSL from 'three/tsl';
 import { elementOf, growShape } from '/pieces.js';
+import { fromFile } from '/standing.js';
 import { guardCompileAsync } from '/sdk/src/speed/compile-guard.js';
 const { Fn, color, dot, exp, float, instancedBufferAttribute, length, max, mix, mod, mx_noise_float, positionView, positionWorld, positionWorldDirection, screenUV, smoothstep, uniform, uv, vec2, vec3 } = TSL;
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), ease = (t) => t * t * t * (t * (6 * t - 15) + 10);
@@ -85,7 +86,7 @@ export async function openStage({ canvas, pieces, at, first, onLost, calm }) {
   async function grow(p) {
     p.state = 'growing';
     try {
-      const el = p.element ?? (await elementOf(p.of)), g = p.element ? el.geometry() : await shapeOf(p, el); if (stop) return; g.computeBoundingBox(); const B = g.boundingBox, c = B.getCenter(new THREE.Vector3()), s = B.getSize(new THREE.Vector3()), k = Math.min((p.tall ?? 2.75) / s.y, 3.1 / Math.max(s.x, s.z));
+      if (p.file) p.element ??= await fromFile(p.file); const el = p.element ?? (await elementOf(p.of)), g = p.element ? el.geometry() : await shapeOf(p, el); if (stop) return; g.computeBoundingBox(); const B = g.boundingBox, c = B.getCenter(new THREE.Vector3()), s = B.getSize(new THREE.Vector3()), k = Math.min((p.tall ?? 2.75) / s.y, 3.1 / Math.max(s.x, s.z));
       if (!p.mat) { const made = el.material({ THREE, TSL, SUN, SUNU, L: SUNU }, { ...el.defaults, ...p.knobs }); p.mat = made.mat ?? made; p.attach = made.attach; if (!calm) sway(p.mat, B, s, p); }
       const m = new THREE.Mesh(g, p.mat); m.castShadow = m.receiveShadow = true; m.scale.setScalar(k); m.position.set(-c.x * k, -B.min.y * k - 0.01, -c.z * k); p.attach?.(m); m.frustumCulled = false; p.high = s.y * k;
       if (!p.mat.transparent) { const o = new THREE.Group(); o.add(m); await renderer.compileAsync(o, camera, scene).catch((e) => console.warn('[stage] warm', p.name, e.message)); }

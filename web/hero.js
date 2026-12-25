@@ -10,7 +10,7 @@ const here = () => Math.round(at()), place = (v) => scrollTo({ top: root.offsetT
 /* the arrows glide the camera along the path (shorter where a visitor asked for less motion: they pressed for this one), and the page's scroll goes with it; a hand on the wheel or the screen takes over at once */
 let ride = null; const drop = () => { if (!ride) return; ride.kill(); ride = null; S?.glide(null); };
 function go(i) {
-  i = Math.min(N - 1, Math.max(0, i)); if (!globalThis.gsap) return place(i); const o = { v: root.classList.contains('live') ? S.pos : at() }; let set = null; ride?.kill();
+  i = Math.min(N - 1, Math.max(0, i)); if (!globalThis.gsap) return place(i); const o = { v: root.classList.contains('live') ? S?.pos ?? at() : at() }; let set = null; ride?.kill();
   ride = gsap.to(o, { v: i, duration: calm ? 1.1 : Math.min(3, 1.7 + 0.25 * Math.max(0, Math.abs(i - o.v) - 1)), ease: 'sine.inOut', onUpdate() { if (set !== null && Math.abs(scrollY - set) > 4) return drop(); S?.glide(o.v); place(o.v); set = scrollY; }, onComplete() { ride = null; S?.glide(null); } }); ride.to = i;
 }
 const step = (d) => go((ride ? ride.to : here()) + d);
