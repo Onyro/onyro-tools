@@ -57,7 +57,7 @@ const crownTarget = (T) => (CROWN_Q('beechtris') != null ? CROWN_TRIS : T.target
 const CROWN_WOOD_Q = CROWN_Q('woodcrown'), CROWN_WOOD = CROWN_WOOD_Q === 'full' ? null : Number.isFinite(+CROWN_WOOD_Q) && CROWN_WOOD_Q !== null && CROWN_WOOD_Q !== '' ? Math.max(0.1, Math.min(1, +CROWN_WOOD_Q)) : 0.4;
 /* does this tree wear the new leaf here (leaf-real.js: its species is in the app, or the trial is on)? */
 const leafNew = (P) => LEAF.on || LEAF.has((P.desc ?? P).roots?.[0]?.species);
-const crownKeyOf = (P, g) => `${solidClusterKey(P, g)}|${CROWN.tag}|${P.crown.form}|${P.crown.target}|${CROWN_SIDES}${CROWN_BACKS ? 'b' : ''}|${CROWN_INNER}${P.crown.lean ? '|lean' : ''}${LEAN_JUNGLE && P.desc.jungle ? '|jl2' : ''}${leafNew(P) ? '|lf2' : ''}`;
+const crownKeyOf = (P, g) => `${solidClusterKey(P, g)}|${CROWN.tag}|${P.crown.form}|${P.crown.target}|${CROWN_SIDES}${CROWN_BACKS ? 'b' : ''}|${CROWN_INNER}${P.crown.lean ? '|lean' : ''}${LEAN_JUNGLE && P.desc.jungle ? '|jl2' : ''}${leafNew(P) ? '|lf2' : ''}${P.crown.two ? '|2s' : ''}`;
 /*
  * WHOLE WOODS ON MESHLETS (?wholewoods=1, Switches row "Whole woods on meshlets"). Every grove tree on a
  * service is card-free at every distance: its whole crown (bark and leaves, one mesh a variant, leaf target x CROWN_WOOD) on the meshlet route, whose clusters lower the detail by distance (the foliage levels
@@ -1905,15 +1905,15 @@ function makeShaders(THREE, TSL) {
   }
   /* the lean crown's material (a wood's near crowns): colour and the sky's occlusion from sbA, the world's glow (one material a glow value, every variant of that glow) */
   const leafMats = new Map();
-  function crownLeaf(glow = 0, ambient = 0.75, stage = 1, real = LEAF.on) {
-    const key = Math.round(glow * 100), ka = Math.round(ambient * 100), mk = real ? `real${key}|${ka}` : key * 1000 + ka; let m = leafMats.get(mk); if (m) return m;
-    m = new THREE.MeshStandardNodeMaterial({ side: THREE.FrontSide }); m.name = 'grove-crown-leaf'; m.roughness = 0.72; m.metalness = 0; m.userData.aoOwn = true;
+  function crownLeaf(glow = 0, ambient = 0.75, stage = 1, real = LEAF.on, two = false) {
+    const key = Math.round(glow * 100), ka = Math.round(ambient * 100), mk = real ? `real${key}|${ka}${two ? '|2' : ''}` : key * 1000 + ka; let m = leafMats.get(mk); if (m) return m;
+    m = new THREE.MeshStandardNodeMaterial({ side: real && two ? THREE.DoubleSide : THREE.FrontSide }); m.name = 'grove-crown-leaf'; m.roughness = 0.72; m.metalness = 0; m.userData.aoOwn = true;
     const A = attribute('sbA', 'vec4'); m.aoNode = A.w;
     /* sbA.w is the ambient occlusion here (1 - ambient x (1 - open sky)), so the open sky is read back with the world's ambient (in the material's key) for the crown light */
     const sky = ka > 0 ? cl(float(1).sub(float(1).sub(A.w).div(ka / 100)), 0, 1).toVar() : float(1), one = float(1);
     m.colorNode = A.xyz.mul(crownTint(sky, one, CLU.depth));
-    const LS = real ? leafSurface(TSL, THREE, { ...decodeLeaf(TSL, attribute('uv', 'vec2')), col: m.colorNode }) : null;
-    if (LS) { m.colorNode = LS.col; shadowLean(TSL, m); /* the shadow map never runs the leaf's picture: 13 KB to 3 */ m.roughnessNode = LS.rough(0.72); m.normalNode = LS.normalView(TSL.normalViewGeometry); }
+    const LS = real ? leafSurface(TSL, THREE, { ...decodeLeaf(TSL, attribute('uv', 'vec2')), ...(two ? { back: TSL.select(TSL.frontFacing, float(0), float(1)) } : null), col: m.colorNode }) : null;
+    if (LS) { m.colorNode = LS.col; shadowLean(TSL, m); /* the shadow map never runs the leaf's picture: 13 KB to 3 */ m.roughnessNode = LS.rough(0.72); m.normalNode = two ? LS.normalView(TSL.normalViewGeometry.mul(TSL.faceDirection)).mul(TSL.faceDirection) : LS.normalView(TSL.normalViewGeometry); }   /* two: turned to the eye here, and once more to undo three-compat's own turn */
     m.emissiveNode = LS ? crownThru(LS.through(LS.col), sky, one).add(viewLight(TSL, THREE, LS.col, { U: KB.view.U, sunK: sky, skyK: sky }).mul(LS.near).mul(0.6)) : crownThru(A.xyz, sky, one); if (key > 0) m.emissiveNode = m.emissiveNode.add(A.xyz.mul(key / 100).mul(A.w.mul(0.65).add(0.35)));
     declareLeaf(m, () => (CLU.back?.value ?? 0.6) / 0.6);   /* real leaves, no cut-out; CLU.back is the Leaf translucency slider (crownLightSync) */
     leafMats.set(mk, m); return m;
@@ -2355,7 +2355,7 @@ function* fillCrownColoursSteps(P, g, nb, lean = false) {
   for (const k of lean ? ['sbA'] : ['sbA', 'sbB', 'sbC', 'sbD', 'sbE']) g.attributes[k].needsUpdate = true;
 }
 /** a crown's own material: petals, cut needles, else leaves */
-const crownMat = (shaders, P) => (!leafNew(P) ? shaders.crownLeaf : P.crown.twig ? shaders.crownTwig : P.crown.family === 'blossom' ? shaders.crownPetal : P.crown.cut === 'needles' ? shaders.crownNeedle : P.crown.cut === 'spray' ? shaders.crownShoot : shaders.crownLeaf)(P.U.glow?.value ?? 0, P.U.ambient?.value ?? 0.75, P.U.stage ?? 1, P.crown.twig && leafNew(P) ? P.crown.twig : leafNew(P));
+const crownMat = (shaders, P) => (!leafNew(P) ? shaders.crownLeaf : P.crown.twig ? shaders.crownTwig : P.crown.family === 'blossom' ? shaders.crownPetal : P.crown.cut === 'needles' ? shaders.crownNeedle : P.crown.cut === 'spray' ? shaders.crownShoot : shaders.crownLeaf)(P.U.glow?.value ?? 0, P.U.ambient?.value ?? 0.75, P.U.stage ?? 1, P.crown.twig && leafNew(P) ? P.crown.twig : leafNew(P), !!P.crown.two);
 export const __crownMat = crownMat;
 function* crownGeometrySteps(THREE, P, o = {}) {
   const src = P.geo[0].bark, lf = P.geo[0].leaf, LEAN = !!o.lean, gb = LEAN ? null : solidBarkGeometry(THREE, P), nb = src.attributes.position.count, bi = src.index.array; yield;   /* a lean crown never makes the bark's solid colours (it has no bark) */
@@ -2374,7 +2374,7 @@ function* crownGeometrySteps(THREE, P, o = {}) {
     for (let i = 0; i < Q.n; i++) { const o = sk(Q.at[i * 3], Q.at[i * 3 + 1], Q.at[i * 3 + 2]), t = Math.min(1, Math.max(0, (o - 0.1) / 0.4)), w = 0.3 + 0.7 * t * t * (3 - 2 * t); key[i] = Q.rnd[i] / w; eff += w; if ((i & 8191) === 8191 && due()) yield; }
     Q.key = key; Q.eff = eff;
   }
-  GROVE_BUILD.at = 'crown plan'; let T = leafTemplates({ leaf: P.desc.roots[0]?.sp?.crownLeaf ?? P.desc.roots[0]?.sp?.leaf ?? P.desc.roots[0]?.species, sides: CROWN_SIDES, lean: LEAN_JUNGLE && !!P.desc.jungle }), target0 = Math.round(crownTarget(T) * (o.share ?? 1) * (twoFaced(T) && globalThis.__deviceBudget?.small ? 0.5 : 1)), target = o.capTris ? Math.min(target0, Math.floor(o.capTris / (twoFaced(T) ? 2 : 1))) : target0; let plan;
+  GROVE_BUILD.at = 'crown plan'; let T = leafTemplates({ leaf: P.desc.roots[0]?.sp?.crownLeaf ?? P.desc.roots[0]?.sp?.leaf ?? P.desc.roots[0]?.species, sides: CROWN_SIDES, lean: LEAN_JUNGLE && !!P.desc.jungle }), target0 = Math.round(crownTarget(T) * (o.share ?? 1) * (twoFaced(T) && globalThis.__deviceBudget?.small ? 0.5 : 1)), target = o.capTris ? Math.min(target0, Math.floor(o.capTris / (twoFaced(T) ? 2 : 1))) : target0; let plan; const two = !!(o.lone && LEAF.on && !LEAN && twoFaced(T) && !T.twig && !T.cut && T.family !== 'blossom'), doubled = twoFaced(T) && !two;
   if (o.lone && LEAF.on && !LEAN && T.plain && !T.core && !globalThis.__deviceBudget?.small) { const mean = (V) => V.reduce((a, v) => a + v.tris, 0) / V.length, keep = Math.min(Q.n, Math.floor(target / mean(T.variants))); for (const fine of [8, 7, 6, 5]) { if (fine <= T.plain) break; const N = leafTemplates({ leaf: P.desc.roots[0]?.sp?.crownLeaf ?? P.desc.roots[0]?.sp?.leaf ?? P.desc.roots[0]?.species, sides: CROWN_SIDES, lean: LEAN_JUNGLE && !!P.desc.jungle, fine }), need = keep * mean(N.variants); if (need <= 440000) { T = N; target = Math.ceil(need); break; } } }   /* a tree standing alone: the same sprays at the same size, each leaf with as many points round its edge as 440,000 faces a side allow (a full beech has 700,000) */
   if (T.core) { yield; const C = P.desc.roots[0]?.env?.clouds, open = C ? new Float32Array(Q.n) : skinOf(Q); if (C) for (let i = 0; i < Q.n; i++) { open[i] = cloudAt(C, Q.at[i * 3], Q.at[i * 3 + 1], Q.at[i * 3 + 2]) + 0.12 * Q.rnd[i]; if ((i & 1023) === 1023 && due()) yield; } yield; if (T.core.low) for (let i = 0; i < Q.n; i++) if (Q.at[i * 3 + 1] < T.core.low) open[i] = 9 + Math.max(0, T.core.low - Q.at[i * 3 + 1]);   /* what hangs within reach of the eye wears the real leaf, inside or not: from under a tree one looks at its inside */ plan = corePlan(Q, T, target, open, C ? T.core.heart : undefined); } else plan = crownPlan(Q, T, target);   /* a whole wood's crown within the meshlet route's one-slice size (oak 720 k and stone pine 640 k with backs were refused there) */   /* on a small card the backs come at today's memory: half the leaves, grown to keep the cover, each with its back */
   { const L = (globalThis.__crownPlans ??= []); L.push({ form: T.form, round: T.round ?? 0, sprays: Q.n, kept: plan.n, scale: +plan.scale?.toFixed?.(2), target }); if (L.length > 12) L.shift(); }
@@ -2385,7 +2385,7 @@ function* crownGeometrySteps(THREE, P, o = {}) {
   let v0 = nb, i0 = 0; GROVE_BUILD.at = 'crown leaves';
   for (let c = 0; c < Q.n; c += 1500) { const r = leafCrownRange(Q, T, plan, out, c, Math.min(Q.n, c + 1500), v0, i0, 3); v0 = r[0]; i0 = r[1]; if (due()) yield; }
   let pos = pos0, nrm = nrm0, rid0 = rid00, lk0 = lk00, lv0 = lv00, lu0 = lu00, lidx = lidx0; const vFront = v0;   /* the front faces end here; the backs follow (withBacksSteps) */
-  if (twoFaced(T)) {   /* each leaf's back face, the same points, reversed, the normal flipped (rid, lk and lv copied: a back takes its front's colour) */
+  if (doubled) {   /* each leaf's back face, the same points, reversed, the normal flipped (rid, lk and lv copied: a back takes its front's colour) */
     GROVE_BUILD.at = 'crown backs'; const B = yield* withBacksSteps({ position: [pos.subarray(0, v0 * 3), 3], normal: [nrm.subarray(0, v0 * 3), 3], rid: [rid0.subarray(0, v0), 1], lk: [lk0.subarray(0, v0), 1], lv: [lv0.subarray(0, v0), 1], ...(lu0 ? { lu: [lu0.subarray(0, v0), 1] } : null) }, lidx.subarray(0, i0), nb, due);
     pos = B.cols.position[0]; nrm = B.cols.normal[0]; rid0 = B.cols.rid[0]; lk0 = B.cols.lk[0]; lv0 = B.cols.lv[0]; if (lu0) lu0 = B.cols.lu[0]; lidx = B.index instanceof Uint32Array ? B.index : Uint32Array.from(B.index); v0 = pos.length / 3; i0 = lidx.length; yield;
   }
@@ -2406,7 +2406,7 @@ function* crownGeometrySteps(THREE, P, o = {}) {
   GROVE_BUILD.at = 'crown whole'; yield; for (let i = nb; i < N; i++) buv[i * 3 + 2] = 1;
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos.slice(0, N * 3), 3)); g.setAttribute('normal', new THREE.BufferAttribute(nrm.slice(0, N * 3), 3)); yield; g.setAttribute('buv', new THREE.BufferAttribute(buv, 3)); g.setIndex(new THREE.BufferAttribute(idx, 1));
   for (const k of ['sbA', 'sbB', 'sbC', 'sbD', 'sbE']) { yield; const a = new Float32Array(N * 4); a.set(gb.attributes[k].array, 0); g.setAttribute(k, new THREE.BufferAttribute(a, 4)); }
-  P.crown = { nb, nl, rid, lk: lk0.slice(0, N), lv: lv0.slice(0, N), tris: idx.length / 3, leafTris: nil / 3, cards: Q0.n, inner: Q.n - Q0.n, sides: CROWN_SIDES, backs: twoFaced(T), kept: plan.n, scale: plan.scale, form: T.form, family: T.family, cut: T.cut ?? null, twig: T.twig ?? null, target, lu: lu0 ? lu0.slice(0, N) : null, front: vFront, kind: crownKind(T.form, T.family) }; yield;
+  P.crown = { nb, nl, rid, lk: lk0.slice(0, N), lv: lv0.slice(0, N), tris: idx.length / 3, leafTris: nil / 3, cards: Q0.n, inner: Q.n - Q0.n, sides: CROWN_SIDES, backs: doubled, two, kept: plan.n, scale: plan.scale, form: T.form, family: T.family, cut: T.cut ?? null, twig: T.twig ?? null, target, lu: lu0 ? lu0.slice(0, N) : null, front: vFront, kind: crownKind(T.form, T.family) }; yield;
   yield* fillCrownColoursSteps(P, g, nb); yield; g.boundingSphere = yield* sphereSteps(THREE, g.attributes.position.array); g.userData.groveSolid = true; g.userData.groveCrown = true; g.userData.groveLeafFrom = nb; if (T.family === 'needles') g.userData.foliageSizeErr = NEEDLE_SIZE_ERR;   /* the foliage levels thin the leaves only (the bark is simplified) */
   return g;
 }
