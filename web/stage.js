@@ -72,11 +72,22 @@ export async function openStage({ canvas, pieces, at, first, onLost, calm }) {
     return growShape(THREE, el, p.knobs);
   }
   const SUNU = uniform(SUN.clone());
+  /* one soft current for every piece: a slow bend from the foot, a finer drift at the tips. Only the place on the picture and the shadow move, so patterns read from the shape stay on the skin */
+  const swing = uniform(calm ? 0 : 1);
+  function sway(mat, B, s, p) {
+    const q = TSL.positionGeometry, H = Math.max(s.y, 1e-3), ph = p.i * 1.7, t = time, u = q.sub(vec3((B.min.x + B.max.x) / 2, B.min.y, (B.min.z + B.max.z) / 2)).div(H), h = u.y.clamp(0, 1), out = length(u.xz).mul(H / (Math.max(s.x, s.z) / 2)).clamp(0, 1), S = TSL.sin;
+    const slow = vec3(S(t.mul(0.62).add(ph)).mul(0.7).add(S(t.mul(0.37).add(ph * 2.1)).mul(0.3)), 0, S(t.mul(0.47).add(ph * 1.4)).mul(0.8)).mul(h.mul(h)).mul(0.05);
+    const fine = vec3(S(t.mul(1.25).add(u.y.mul(3.2)).add(u.x.mul(4)).add(ph)), S(t.mul(1.05).add(u.x.mul(3.6)).sub(u.z.mul(2.8)).add(ph)).mul(0.6), S(t.mul(1.4).add(u.z.mul(4)).add(u.y.mul(2.4)).add(ph))).mul(h.mul(out.mul(0.7).add(0.3))).mul(0.016);
+    const off = slow.add(fine).mul(swing).mul(H * (p.sway ?? 1));
+    mat.setupPositionView = () => TSL.modelViewMatrix.mul(TSL.vec4(TSL.positionLocal.add(off), 1)).xyz;
+    mat.castShadowPositionNode = (mat.castShadowPositionNode ?? mat.positionNode ?? TSL.positionLocal).add(off);
+    mat.receivedShadowPositionNode = (mat.receivedShadowPositionNode ?? positionWorld).add(TSL.modelWorldMatrix.mul(TSL.vec4(off, 0)).xyz.toVarying());
+  }
   async function grow(p) {
     p.state = 'growing';
     try {
       const el = await elementOf(p.of), g = await shapeOf(p, el); if (stop) return; g.computeBoundingBox(); const B = g.boundingBox, c = B.getCenter(new THREE.Vector3()), s = B.getSize(new THREE.Vector3()), k = Math.min((p.tall ?? 2.75) / s.y, 3.1 / Math.max(s.x, s.z));
-      if (!p.mat) { const made = el.material({ THREE, TSL, SUN, SUNU, L: SUNU }, { ...el.defaults, ...p.knobs }); p.mat = made.mat ?? made; p.attach = made.attach; }
+      if (!p.mat) { const made = el.material({ THREE, TSL, SUN, SUNU, L: SUNU }, { ...el.defaults, ...p.knobs }); p.mat = made.mat ?? made; p.attach = made.attach; if (!calm) sway(p.mat, B, s, p); }
       const m = new THREE.Mesh(g, p.mat); m.castShadow = m.receiveShadow = true; m.scale.setScalar(k); m.position.set(-c.x * k, -B.min.y * k - 0.01, -c.z * k); p.attach?.(m); m.frustumCulled = false; p.high = s.y * k;
       if (!p.mat.transparent) { const o = new THREE.Group(); o.add(m); await renderer.compileAsync(o, camera, scene).catch((e) => console.warn('[stage] warm', p.name, e.message)); }
       if (stop) return; p.body = new THREE.Group(); p.body.rotation.y = p.turn ?? 0; p.body.add(m); p.g.add(p.body); p.mesh = m; p.state = 'here'; if (!p.plate) { p.plate = nameplate(p); p.g.add(p.plate); } layPlate(p); wake();
@@ -112,7 +123,8 @@ export async function openStage({ canvas, pieces, at, first, onLost, calm }) {
     ground.position.set(camera.position.x, 0, camera.position.z);
     for (const p of P) { if (p.mesh) p.mesh.castShadow = Math.abs(p.i - pos) < 0.75; p.g.visible = !!p.mesh && p.i > pos - 1.15 && p.i < pos + 2.6; if (p.plate) { const u = p.plate.userData, d = Math.abs(p.i - pos); if (!u.said && d < 0.22 && Math.abs(p.i - w2) < 0.3) u.speak(true); else if (u.said && d > 0.26) u.speak(false); u.o.value = 0.92 * ease(clamp(1.25 - d * 1.9, 0, 1)); } if (p.plate) p.plate.visible = p.plate.userData.o.value > 0.003; if (p.plate?.visible) { p.plate.quaternion.copy(camera.quaternion); const dx = p.g.position.x - camera.position.x, dz = p.g.position.z - camera.position.z, l = (R * 0.42) / Math.hypot(dx, dz); p.plate.position.x = dx * l; p.plate.position.z = dz * l; } }
     renderer.render(scene, camera); onmove?.(pos); if (idle > 700 || Math.abs(w2 - pos) < 0.02) tend();
-    if (idle < 18500 || Math.abs(w2 - pos) > 0.001 || held) raf = requestAnimationFrame(frame);
+    if (!calm) swing.value += ((idle < 84000 ? 1 : 0) - swing.value) * (1 - Math.exp(-dt * 1.4));   /* still for good after a minute and a half with nobody there */
+    if (idle < (calm ? 18500 : 90000) || Math.abs(w2 - pos) > 0.001 || held) raf = requestAnimationFrame(frame);
   }
   let onmove = null;
   const api = { size, wake, tend, pieces: P, get pos() { return pos; }, get yaw() { return yaw; }, set onmove(f) { onmove = f; }, show(v) { on = v; if (v) wake(); }, jump() { pos = at(); }, look(x, y) { px = x; py = y; wake(); },
