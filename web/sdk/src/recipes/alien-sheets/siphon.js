@@ -92,7 +92,7 @@ function tower(B, K, o) {
   const foot = (u, th) => { if (u >= footU) return 1; const e = Math.pow(1 - u / footU, 1.6), lobe = K.feet > 0 ? Math.pow(0.5 + 0.5 * Math.cos(K.feet * th + ph[2] + 0.5 * Math.sin(th * 2 + ph[3])), 1.4) : 1; return (1 - K.footDepth * 0.55 * e * (1 - Math.sqrt(lobe))) * (1 + 0.18 * e * Math.sin(th * 3 + ph[4])); };
   const petal = (th) => 0.62 * Math.cos(pet * th + ph[1]) + 0.26 * Math.cos((pet * 2 + 1) * th + ph[3]) + 0.12 * Math.sin(pet * 5 * th + ph[5]);
   const frame = (s) => { const x = clamp(s, 0, 1) * S, k = Math.min(S - 1, Math.floor(x)), f = x - k, a = F[k], b = F[k + 1], q = (n) => [0, 1, 2].map((i) => lerp(a[n][i], b[n][i], f)); return { p: q('p'), N: q('N'), B: q('B'), T: q('T') }; };
-  const put = (s, r, th, lift) => { const f = frame(s), c = Math.cos(th) * r, d = Math.sin(th) * r; return [0, 1, 2].map((i) => f.p[i] + f.N[i] * c + f.B[i] * d + f.T[i] * lift); };
+  const put = (s, r, th, lift) => { const f = frame(s), c = Math.cos(th) * r, d = Math.sin(th) * r; const q = [0, 1, 2].map((i) => f.p[i] + f.N[i] * c + f.B[i] * d + f.T[i] * lift); q[1] = Math.max(q[1], -0.03 * K.height); return q; };   /* a leaning foot never dips far under the ground: the whole colony stands on one level */
   const lipR = smooth(1), scal = (e, th) => 1 + e * L * 0.2 * petal(th), up = (e, th) => mr * L * e * e * (0.55 * petal(th) - 0.35);
   /* the way down: over the lip, in to the neck, then the throat opens inside the bulb and closes */
   const down = (q) => { const d = q * 0.62, t = 1 - d; const inn = q < 0.12 ? lerp(lipR - tw, mr * 0.86, sstep(0, 0.12, q)) : mr * (0.86 - 0.16 * sstep(0.12, 0.3, q)) * Math.sqrt(Math.max(0, 1 - Math.pow(clamp((q - 0.3) / 0.7, 0, 1), 2.2))); return { t, r: Math.max(1e-4, inn) }; };
@@ -100,7 +100,7 @@ function tower(B, K, o) {
   grid(B, rows, M, (k, j) => {
     const th = (j % M) / M * TAU;
     if (k <= S) { const u = k / S, t = u < ub ? 0 : (u - ub) / (1 - ub), e = u < ub ? 0 : open(t), r = smooth(u) * skin(u, th, e) * foot(u, th) * scal(e, th), part = W || (u < footU ? 0 : u < ub ? 1 : t < 0.8 ? 2 : 3);
-      return { p: put(u, r, th, up(e, th)), part, along: u, thick: u < ub * 0.9 ? 0.85 : lerp(0.62, 0.46, e), fs: Math.max(0.03, Math.PI * smooth(u) / N * (u < ub ? 2 : 3)), seed, u: j / M + flow(u, th) / TAU, v: u }; }
+      return { p: put(u, r, th, up(e, th)), part, along: u, thick: u < ub * 0.9 ? 0.85 : lerp(0.72, 0.48, e), fs: Math.max(0.03, Math.PI * smooth(u) / N * (u < ub ? 2 : 3)), seed, u: j / M + flow(u, th) / TAU, v: u }; }
     const q = k - S; if (q <= 1) return { p: put(1, (lipR - tw * 0.45) * scal(1, th), th, up(1, th) + tw * 0.55), part: W || 3, along: 1, thick: 0.42, fs: tw * 2, seed, u: j / M + flow(1, th) / TAU, v: 1 };
     const g = (q - 1) / (T + 1), d = down(g), e = open(d.t); return { p: put(ub + (1 - ub) * d.t, d.r * scal(e, th) * (1 + 0.05 * Math.cos(N * 0.5 * th) * (1 - g)), th, up(e, th)), part: W || 3, along: 1 + g, thick: 0.55, fs: mr, seed, u: j / M + flow(1, th) / TAU, v: 1 - g * 0.3 };
   }, { wrap: true, pole: F[S].T });
@@ -143,7 +143,7 @@ export function siphonMesh(K0, level = 0) {
   for (let i = 0; i < K.mounds; i++) {
     const t = towers[i % towers.length], a = a0 + i * 2.1 + R() * 1.2, dr = R(), s = (0.6 + 0.6 * R()) * W2 * 0.32, d = lerp(t.rf * 0.6, Math.min(W2 * 0.55, t.rf + s * 0.45), dr), c = [t.b[0] + Math.cos(a) * d, 0, t.b[2] + Math.sin(a) * d], Q = rngOf(K.seed * 131 + i * 17 + 5);   /* the buds draw their own numbers: a level without them grows the same colony */
     const rz = s * (0.7 + 0.4 * R()), h = K.moundHeight * H * (0.55 + 0.6 * R()) * (1 - 0.3 * d / W2) * 0.8;
-    const v0 = mound(B, { c, rx: s, rz, h, lumps: K.lumps * 0.7, scale: Math.max(0.3, s * 0.35), rings: LV.mRings, segs: LV.mSegs, part: 4, seed: K.seed + i * 13, seed01: R(), lobes: 2 + (i % 3), lobeDepth: 0.16, thick: 0.9, round: 0.9 });
+    const v0 = mound(B, { c, rx: s, rz, h, lumps: K.lumps * 0.7, scale: Math.max(0.3, s * 0.35), rings: LV.mRings, segs: LV.mSegs, part: 4, seed: K.seed + i * 13, seed01: R(), lobes: 2 + (i % 3), lobeDepth: 0.16, thick: 0.9, round: 0.9, sink: 0.03 * H });
     /* the buds sit on the mound itself: a point of its skin, a little out along its normal */
     const n = LV.bud ? Math.round(K.buds * 210) : 0, r0 = Math.min(s, rz) * 0.13, W1 = LV.mSegs + 1; for (let b = 0; b < n; b++) {
       const q = Math.sqrt((b + 0.5) / n), y = Math.min(LV.mRings - 1.001, Math.asin(q) * 2 / Math.PI * LV.mRings), x = (((b * 0.381966 + 0.04 * Q()) % 1) * LV.mSegs), k = Math.floor(y), j = Math.floor(x), fy = y - k, fx = x - j, at = (A) => [0, 1, 2].map((q3) => { const g = (kk, jj) => A[(v0 + kk * W1 + jj) * 3 + q3]; return lerp(lerp(g(k, j), g(k, j + 1), fx), lerp(g(k + 1, j), g(k + 1, j + 1), fx), fy); });
@@ -162,9 +162,9 @@ export function siphonMesh(K0, level = 0) {
     let C, o = 1; const p = c.part, u = c.along, g0 = towers[0]?.ub ?? 0.6, gA = g0 * K.gradientAt;
     if (p <= 3 || p === 5) {
       const young = p === 5, w0 = young ? 0.15 : gA * 0.72, w1 = young ? 0.55 : Math.min(0.98, gA + (1 - g0) * 0.42), t = clamp((u - g0) / (1 - g0), 0, 1);
-      C = u < w0 ? mix3(cSB, cS, sstep(0, w0, u)) : mix3(cS, young ? mix3(cO, cBu, 0.35) : cBu, sstep(w0, w1, u)); C = mix3(C, cT, 0.2 * sstep(0.3, 0.8, t) + 0.42 * sstep(0.9, 1, t));
+      C = u < w0 ? mix3(cSB, cS, sstep(0, w0, u)) : mix3(cS, young ? mix3(cO, cBu, 0.35) : cBu, sstep(w0, w1, u)); C = mix3(C, cT, 0.12 * sstep(0.3, 0.8, t) + 0.42 * sstep(0.9, 1, t));
       if (u > 1) C = mix3(mix3(cBu, cT, 0.3), cThroat, sstep(1.02, 1.32, u));
-      else { const valley = mix3(cV, cDeep, sstep(w0, w1, u)); C = curvShade(C, c.curv, valley, K.curvShade, 0.55); if (c.curv > 0 && u > w0) C = mix3(C, cT, K.curvShade * Math.min(1, c.curv) * 0.3); }
+      else { const valley = mix3(cV, cDeep, sstep(w0, w1, u)); C = curvShade(C, c.curv, valley, K.curvShade, 0.55); if (c.curv > 0 && u > w0) C = mix3(C, cT, K.curvShade * Math.min(1, c.curv) * 0.14); }
       o = u > 1 ? lerp(0.8, 0.12, sstep(1, 1.45, u)) : lerp(0.4, 1, sstep(0, H * (young ? 0.02 : 0.06), c.y)) * (1 - 0.5 * K.curvShade * Math.pow(Math.max(0, -c.curv), 1.2)) * (young ? 1 : 1 - 0.35 * sstep(0.12, 0, Math.abs(u - g0 * 0.93)) * (K.collar > 0 ? 1 : 0));
     } else if (p === 6) { C = mix3(mix3(dim(cBu, 0.6), cBu, sstep(0, 0.5, u)), cT, 0.75 * sstep(0.55, 1, u)); C = curvShade(C, c.curv, cDeep, K.curvShade, 0.55); o = lerp(0.45, 1, sstep(0, 0.6, u)); }
     else if (p === 7) { const s = c.seed; C = mix3(mix3(cM, dim(cM, 0.45), 1 - sstep(0.1, 0.65, u)), s > 0.72 ? cO : cT, sstep(0.6, 1, u) * (0.25 + 0.6 * s)); o = lerp(0.3, 1, sstep(0.15, 0.8, u)); }
