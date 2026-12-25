@@ -43,6 +43,7 @@ function pushLeaf(acc, o) {
     if (rib) { verts.push(at(v, 0, 0, 0)); vv.push(v); lean.push(0); hwu.push(0); }
     verts.push(at(v, hw2, fold * hw2, -wave * len * sg)); vv.push(v); lean.push(1); hwu.push(hw2 / len); });
   verts.push(at(1, 0, -0.02 * len, 0)); vv.push(1); lean.push(0); hwu.push(0);
+  if (own) um = 1.03 * Math.max(...hwu);   /* the leaf's own width, uneven halves and all: its veins reach its edge. spread-ok: a leaf's few points */
   const tipV = 1 + w * ns; let tris;
   if (!rib) {
     tris = [[0, 2, 1]];
