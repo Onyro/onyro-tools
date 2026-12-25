@@ -1,18 +1,22 @@
 // hero.js: the opening of the front page: which piece the scroll stands at, the arrows, the drag, the words; the 3D itself is stage.js, and stills stand in until it draws (or where it cannot)
-import { canDraw } from '/site.js';
+import { canDraw } from '/site.js'; import '/vendor/gsap/gsap.min.js';
 const $ = (id) => document.getElementById(id), root = $('stage'), canvas = $('show'), calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const pieces = await fetch('/stage.json').then((r) => r.json()), N = pieces.length, span = () => (root.offsetHeight - innerHeight) / (N - 1), at = () => Math.min(N - 1, Math.max(0, (scrollY - root.offsetTop) / span()));
-let shown = -1, S = null, swap = 0;
+let shown = -1, S = null; const gsap = globalThis.gsap;
+/* the words come in a beat after the piece: the headline word by word, then the line under it */
+{ const h = document.querySelector('#hello h1'); h.replaceChildren(...h.textContent.split(' ').flatMap((w, i) => [...(i ? [' '] : []), Object.assign(document.createElement('span'), { textContent: w })])); }
+const lines = (i) => (i > 0 ? [$('whatname'), $('whatline')] : [...document.querySelectorAll('#hello h1 span, #hello p')]), rise = (i, delay) => gsap.fromTo(lines(i), { y: 22, opacity: 0 }, { y: 0, opacity: 1, duration: 0.8, ease: 'power3.out', stagger: 0.07, delay, overwrite: true });
 const go = (i) => scrollTo({ top: root.offsetTop + Math.min(N - 1, Math.max(0, i)) * span(), behavior: calm ? 'auto' : 'smooth' }), here = () => Math.round(at());
 
 function still(i) {
   for (const k of [i, i + 1]) if (pieces[k] && !$('still').querySelector(`[data-i="${k}"]`)) { const m = Object.assign(new Image(), { src: `/stage/${pieces[k].id}.webp`, alt: '', decoding: 'async' }); m.dataset.i = k; $('still').append(m); }
   for (const m of $('still').children) m.classList.toggle('on', +m.dataset.i === i);
 }
+let told = -1;
 function words(i) {
-  const p = pieces[i], put = () => { $('whatname').textContent = p.name; $('whatline').textContent = p.line; $('what').classList.remove('swap'); };
-  $('hello').classList.toggle('off', i > 0); $('what').classList.toggle('on', i > 0); $('open').href = p.url; $('count').textContent = `${i + 1} / ${N}`; $('prev').disabled = i === 0; $('next').disabled = i === N - 1;
-  clearTimeout(swap); if (calm) put(); else { $('what').classList.add('swap'); swap = setTimeout(put, 180); }
+  const p = pieces[i], put = () => { told = shown; const q = pieces[told]; $('hello').classList.toggle('off', told > 0); $('what').classList.toggle('on', told > 0); $('whatname').textContent = q.name; $('whatline').textContent = q.line; if (!calm) rise(told, 0.3); };
+  $('open').href = p.url; $('count').textContent = `${i + 1} / ${N}`; $('prev').disabled = i === 0; $('next').disabled = i === N - 1;
+  if (calm || told < 0) put(); else gsap.to(lines(told), { y: -12, opacity: 0, duration: 0.2, ease: 'power2.in', overwrite: true, onComplete: put }); $('hello').classList.add('in');
 }
 function moved() { const a = at(), i = Math.round(a); $('bar').style.transform = `scaleX(${a / (N - 1)})`; if (i !== shown) { shown = i; words(i); if (!root.classList.contains('live')) still(i); } S?.wake(); }
 addEventListener('scroll', moved, { passive: true }); addEventListener('resize', () => { S?.size(); moved(); });

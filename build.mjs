@@ -10,6 +10,7 @@ await build({
   bundle: true, splitting: true, format: 'esm', minify: true, target: 'es2022', legalComments: 'none', logLevel: 'warning', logOverride: { 'empty-import-meta': 'silent' },
   plugins: [{ name: 'site', setup(b) {
     b.onResolve({ filter: /^three(\/|$)/ }, (a) => ({ path: a.path, external: true }));
+    b.onResolve({ filter: /^\/vendor\/gsap\// }, (a) => ({ path: a.path, external: true }));   /* GSAP goes out as it came, its notice on top */
     b.onResolve({ filter: /^\// }, (a) => (a.kind === 'entry-point' ? undefined : { path: path.join(W, a.path) }));
     /* a worker's address is written from its own file: once bundled, from the site's root */
     b.onLoad({ filter: /\.js$/ }, rooted);
@@ -20,7 +21,7 @@ await build({ entryPoints: [path.join(W, 'grow-worker.js')], outfile: path.join(
   plugins: [{ name: 'worker', setup(b) { const V = path.join(W, 'vendor/three/build/'); b.onResolve({ filter: /^three(\/webgpu)?$/ }, () => ({ path: V + 'three.webgpu.js' })); b.onResolve({ filter: /^three\/tsl$/ }, () => ({ path: V + 'three.tsl.js' })); b.onLoad({ filter: /worker\.js$|client\.js$/ }, rooted); b.onResolve({ filter: /^three\/addons\// }, (a) => ({ path: path.join(W, 'vendor/three/examples/jsm', a.path.slice(13)) })); b.onResolve({ filter: /^\// }, (a) => (a.kind === 'entry-point' ? undefined : { path: path.join(W, a.path) })); } }] });
 await Promise.all(files.filter((f) => !code.includes(f)).map(async (f) => {
   const to = path.join(D, f); fs.mkdirSync(path.dirname(to), { recursive: true });
-  if (f.startsWith('vendor/') && f.endsWith('.js')) { const src = fs.readFileSync(path.join(W, f), 'utf8'), own = src.match(/^(?:\/\/.*\r?\n)+/)?.[0] ?? '';   /* a library that is not three.js's own keeps its notice */
+  if (f.startsWith('vendor/') && !f.startsWith('vendor/gsap/') && f.endsWith('.js')) { const src = fs.readFileSync(path.join(W, f), 'utf8'), own = src.match(/^(?:\/\/.*\r?\n)+/)?.[0] ?? '';   /* a library that is not three.js's own keeps its notice */
     fs.writeFileSync(to, (/copyright/i.test(own) ? own : '/* three.js, MIT licence: /vendor/three/LICENSE */\n') + (await transform(src, { minify: true, format: 'esm', legalComments: 'none' })).code); }
   else fs.copyFileSync(path.join(W, f), to);
 }));

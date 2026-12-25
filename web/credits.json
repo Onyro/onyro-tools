@@ -7,6 +7,13 @@
   "what": "Draws everything here; the shadow cascades and mirrors follow its examples."
  },
  {
+  "name": "GSAP",
+  "url": "https://gsap.com",
+  "by": "GreenSock",
+  "licence": "GSAP standard no charge licence",
+  "what": "Moves the words on the front page."
+ },
+ {
   "name": "Burrow",
   "url": "https://github.com/ttillberg/codevember-2026",
   "by": "Theo Tillberg",

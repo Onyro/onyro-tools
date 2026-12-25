@@ -1,8 +1,9 @@
 # Credits
 
-Made by Anthony Kyriazis at [Onyro](https://onyro.com), standing on generous work by others. The code is MIT; the Onyro name and logo are not part of that licence.
+Made by Anthony Kyriazis at [Onyro](https://onyro.com), standing on generous work by others. The code is MIT; the Onyro name and logo, and GSAP, are not part of that licence.
 
 - [three.js](https://github.com/mrdoob/three.js) by the three.js authors, MIT licence. Draws everything here; the shadow cascades and mirrors follow its examples.
+- [GSAP](https://gsap.com) by GreenSock, under its own [standard no charge licence](https://gsap.com/standard-license), not MIT. Moves the words on the front page; the file in web/vendor/gsap is as published.
 - [meshoptimizer](https://github.com/zeux/meshoptimizer) by Arseny Kapoulkine, MIT licence. Thins and unpacks meshes; it comes with three.js.
 - [ktx-parse](https://github.com/donmccurdy/KTX-Parse) and [zstddec](https://github.com/donmccurdy/zstddec-wasm) by Don McCurdy, MIT licence. Read packed textures; they come with three.js.
 - [Burrow](https://github.com/ttillberg/codevember-2026) by Theo Tillberg, MIT licence. One small baked noise volume, read many times, behind the colour breakup.

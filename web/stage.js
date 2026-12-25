@@ -1,5 +1,6 @@
 // stage.js: the front page's opening: twenty pieces standing along a misty path. The page's own scroll carries the eye from one to the next, the arrows step left and right, a drag goes round the piece in front.
 // Shapes grow in a worker, nearest first; only the pieces near the eye are kept and drawn; the picture rests when nobody is there.
+import '/vendor/gsap/gsap.min.js';
 import * as THREE from 'three/webgpu';
 import * as TSL from 'three/tsl';
 import { elementOf, growShape } from '/pieces.js';
@@ -7,6 +8,7 @@ import { guardCompileAsync } from '/sdk/src/speed/compile-guard.js';
 const { Fn, color, dot, exp, float, instancedBufferAttribute, length, max, mix, mod, mx_noise_float, positionView, positionWorld, positionWorldDirection, screenUV, smoothstep, uniform, uv, vec2, vec3 } = TSL;
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), ease = (t) => t * t * t * (t * (6 * t - 15) + 10);
 
+const gsap = globalThis.gsap;
 export async function openStage({ canvas, pieces, at, first, onLost, calm }) {
   const time = calm ? float(0) : TSL.time;
   const phone = innerWidth < 760, KEEP = phone ? 3 : 7, FOV = 34, tan = Math.tan((FOV * Math.PI) / 360);
@@ -43,14 +45,22 @@ export async function openStage({ canvas, pieces, at, first, onLost, calm }) {
   let R = 6, D = 10, W = 1, H = 1; const spot = (i, out) => out.set((i % 2 ? 1 : -1) * D * 0.2, 0, -i * D), a = new THREE.Vector3(), b = new THREE.Vector3();
   const P = pieces.map((p, i) => { const g = new THREE.Group(); scene.add(g); return { ...p, i, g, state: '', mesh: null, air: new THREE.Color(p.air), deep: new THREE.Color(p.air).multiplyScalar(0.16), floor: new THREE.Color(p.air).lerp(new THREE.Color('#8b8177'), 0.06).multiplyScalar(0.95) }; });
 
-  /** the name, large, standing behind its piece */
+  /** the name, large, standing behind its piece: one small quad a letter, all in one draw, so each can rise on its own */
   function nameplate(p) {
     const words = p.name.split(' '), narrow = W / H < 0.9, lines = []; for (const w of words) { const l = lines.at(-1); if (l && (l + ' ' + w).length <= (narrow ? 10 : 18)) lines[lines.length - 1] = l + ' ' + w; else lines.push(w); }
-    const c = document.createElement('canvas'), x = c.getContext('2d'), px = phone ? 150 : 230, font = `500 ${px}px Inter, ui-sans-serif, system-ui, sans-serif`; x.font = font; if ('letterSpacing' in x) x.letterSpacing = `${-px * 0.045}px`;
-    const w = Math.max(...lines.map((l) => x.measureText(l).width)) + px * 0.2; c.width = Math.ceil(w); c.height = Math.ceil(lines.length * px * 0.98 + px * 0.3); x.font = font; if ('letterSpacing' in x) x.letterSpacing = `${-px * 0.045}px`; x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle';
-    lines.forEach((l, k) => x.fillText(l, c.width / 2, (k + 0.62) * px * 0.98)); const t = new THREE.CanvasTexture(c); t.anisotropy = 4;
-    const o = uniform(0), m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false }); m.fog = false; m.colorNode = mix(air.mul(3.4), color('#ece8df'), 0.3); m.opacityNode = TSL.texture(t).a.mul(o).mul(mix(0.5, 1, smoothstep(0, 0.75, uv().y)));
-    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(c.width / c.height, 1), m); mesh.renderOrder = -1; mesh.userData = { o, lines: lines.length, ratio: c.width / c.height, free() { t.dispose(); m.dispose(); mesh.geometry.dispose(); } }; return mesh;
+    const c = document.createElement('canvas'), x = c.getContext('2d'), px = phone ? 150 : 230, pad = Math.ceil(px * 0.12), row = Math.ceil(px * 1.3), pen = () => { x.font = `500 ${px}px Inter, ui-sans-serif, system-ui, sans-serif`; if ('letterSpacing' in x) x.letterSpacing = `${-px * 0.045}px`; x.fillStyle = '#fff'; x.textBaseline = 'middle'; }; pen();
+    const wide = lines.map((l) => x.measureText(l).width), cw = Math.max(...wide) + px * 0.2, ch = lines.length * px * 0.98 + px * 0.3, L = []; let widest = 0;
+    lines.forEach((l, k) => { let u = 0; for (let n = 0; n < l.length; n++) { if (l[n] === ' ') continue; const w = Math.ceil(x.measureText(l[n]).width + px * 0.05) + 2 * pad; L.push({ s: l[n], k, u, w, x: (cw - wide[k]) / 2 + x.measureText(l.slice(0, n)).width - pad, cy: (k + 0.62) * px * 0.98, y: 0, a: 0 }); u += w; } widest = Math.max(widest, u); });
+    c.width = widest; c.height = lines.length * row; pen(); for (const q of L) x.fillText(q.s, q.u + pad, (q.k + 0.5) * row);
+    const t = new THREE.CanvasTexture(c); t.anisotropy = 4; const P3 = new Float32Array(L.length * 12), UV = new Float32Array(L.length * 8), SAY = new Float32Array(L.length * 12), I = [];
+    L.forEach((q, n) => { for (let v = 0; v < 4; v++) { const r = v & 1, d = v >> 1, y = q.cy + (d ? 0.5 : -0.5) * row; P3.set([(q.x + r * q.w - cw / 2) / ch, 0.5 - y / ch, 0], (n * 4 + v) * 3); UV.set([(q.u + r * q.w) / c.width, 1 - (q.k + d) / lines.length], (n * 4 + v) * 2); SAY[(n * 4 + v) * 3 + 2] = 1 - y / ch; } I.push(n * 4, n * 4 + 2, n * 4 + 1, n * 4 + 1, n * 4 + 2, n * 4 + 3); });
+    const g = new THREE.BufferGeometry(), say = new THREE.BufferAttribute(SAY, 3).setUsage(THREE.DynamicDrawUsage); g.setAttribute('position', new THREE.BufferAttribute(P3, 3)); g.setAttribute('uv', new THREE.BufferAttribute(UV, 2)); g.setAttribute('say', say); g.setIndex(I); g.computeBoundingSphere(); g.boundingSphere.radius += 0.5;
+    const o = uniform(0), told = TSL.attribute('say', 'vec3'), m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false }); m.fog = false; m.positionNode = TSL.positionLocal.add(vec3(0, told.x, 0)); m.colorNode = mix(air.mul(3.4), color('#ece8df'), 0.3); m.opacityNode = TSL.texture(t).a.mul(o).mul(told.y).mul(mix(0.5, 1, smoothstep(0, 0.75, told.z)));
+    const put = () => { L.forEach((q, n) => { for (let v = 0; v < 4; v++) { SAY[(n * 4 + v) * 3] = q.y; SAY[(n * 4 + v) * 3 + 1] = q.a; } }); say.needsUpdate = true; };
+    /* the letters rise one after another a moment after the piece arrives, and slip away as it leaves */
+    const speak = (yes) => { mesh.userData.said = yes; gsap.killTweensOf(L); if (calm) { for (const q of L) { q.y = 0; q.a = yes ? 1 : 0; } return put(); } mesh.userData.seen = true;
+      if (yes) gsap.fromTo(L, { y: -0.3, a: 0 }, { y: 0, a: 1, duration: 0.95, ease: 'expo.out', stagger: 0.035, delay: 0.2, onUpdate: put }); else gsap.to(L, { y: 0.16, a: 0, duration: 0.26, ease: 'power2.in', stagger: 0.01, onUpdate: put }); };
+    const mesh = new THREE.Mesh(g, m); mesh.renderOrder = -1; mesh.userData = { o, speak, said: false, lines: lines.length, ratio: cw / ch, free() { gsap.killTweensOf(L); t.dispose(); m.dispose(); g.dispose(); } }; return mesh;
   }
   function layPlate(p) { const m = p.plate, back = R * 0.42, wide = 2 * tan * (R + back) * (W / H) * (W / H < 0.9 ? 0.92 : 0.86), h = Math.min(wide / m.userData.ratio, (W / H < 0.9 ? 1.1 : 1.75) * (m.userData.lines > 1 ? 1.75 : 1)); m.scale.setScalar(h); m.position.set(0, (W / H < 0.9 ? 2.9 : 1.75) , -back); }
 
@@ -100,7 +110,7 @@ export async function openStage({ canvas, pieces, at, first, onLost, calm }) {
     const A = P[i], N = P[j]; air.value.copy(A.air).lerp(N.air, s); deep.value.copy(A.deep).lerp(N.deep, s); floor.value.copy(A.floor).lerp(N.floor, s);
     key.target.position.set(cx, 1.2, a.z + (b.z - a.z) * s); stand.value.copy(key.target.position); key.position.copy(key.target.position).addScaledVector(SUN, 11); rim.target.position.copy(key.target.position); rim.position.copy(key.target.position).add(b.set(-3.5, 4.2, -6)); fill.target.position.copy(key.target.position); fill.position.copy(key.target.position).add(b.set(-6, 2.5, 5));
     ground.position.set(camera.position.x, 0, camera.position.z);
-    for (const p of P) { if (p.mesh) p.mesh.castShadow = Math.abs(p.i - pos) < 0.75; p.g.visible = !!p.mesh && p.i > pos - 1.15 && p.i < pos + 2.6; if (p.plate) p.plate.userData.o.value = 0.92 * ease(clamp(1 - Math.abs(p.i - pos) * 1.7, 0, 1)); if (p.plate) p.plate.visible = p.plate.userData.o.value > 0.003; if (p.plate?.visible) { p.plate.quaternion.copy(camera.quaternion); const dx = p.g.position.x - camera.position.x, dz = p.g.position.z - camera.position.z, l = (R * 0.42) / Math.hypot(dx, dz); p.plate.position.x = dx * l; p.plate.position.z = dz * l; } }
+    for (const p of P) { if (p.mesh) p.mesh.castShadow = Math.abs(p.i - pos) < 0.75; p.g.visible = !!p.mesh && p.i > pos - 1.15 && p.i < pos + 2.6; if (p.plate) { const u = p.plate.userData, d = Math.abs(p.i - pos); if (!u.said && d < 0.22 && Math.abs(p.i - w2) < 0.3) u.speak(true); else if (u.said && d > 0.26) u.speak(false); u.o.value = 0.92 * ease(clamp(1.25 - d * 1.9, 0, 1)); } if (p.plate) p.plate.visible = p.plate.userData.o.value > 0.003; if (p.plate?.visible) { p.plate.quaternion.copy(camera.quaternion); const dx = p.g.position.x - camera.position.x, dz = p.g.position.z - camera.position.z, l = (R * 0.42) / Math.hypot(dx, dz); p.plate.position.x = dx * l; p.plate.position.z = dz * l; } }
     renderer.render(scene, camera); onmove?.(pos); if (idle > 700 || Math.abs(w2 - pos) < 0.02) tend();
     if (idle < 18500 || Math.abs(w2 - pos) > 0.001 || held) raf = requestAnimationFrame(frame);
   }
