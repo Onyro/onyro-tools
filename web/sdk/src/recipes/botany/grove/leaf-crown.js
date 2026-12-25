@@ -32,13 +32,13 @@ function pushLeaf(acc, o) {
   let um = 1e-6; for (let i = 0; i < o.st.length; i++) um = Math.max(um, o.outline(o.st[i]) * (o.hwMul?.[i] ?? 1)); if (LEAF.on) um *= 1.08;   /* lu, the place across the leaf as a share of its widest half width: straight across the leaf, so a midrib and its veins run straight whatever the outline does */
   const { P, a, sd, nf, len, outline, st, droop, fold, ph, k, centre } = o, ns = st.length, wave = o.wave * Math.min(1, 5 / ns);   /* many stations (lobes, teeth) keep the edge wave gentle, no zigzag */
   /* no two leaves alike: each twists a little along its midrib, curls its tip its own way and has uneven halves; the same triangles */
-  const own = LEAF.on && !o.plain, ro = (i) => hash(Math.floor((o.lk ?? 0) * 9973) + i * 17, 77), tw = own ? (ro(1) - 0.5) * 0.9 : 0, cu = own ? (ro(2) - 0.35) * 0.3 * len : 0, hs = (i, s) => (own ? 1 + (ro(20 + i * 2 + s) - 0.5) * 0.3 : 1);
+  const own = LEAF.on && !o.plain, ro = (i) => hash(Math.floor((o.lk ?? 0) * 9973) + i * 17, 77), tw = own ? (ro(1) - 0.5) * 0.9 : 0, cu = own ? (ro(2) - 0.35) * 0.3 * len : 0, hs = (i, s) => (own ? 1 + (ro(20 + s) - 0.5) * 0.3 * Math.sin(Math.PI * st[i]) + (ro(24 + s) - 0.5) * 0.22 * Math.sin(2 * Math.PI * st[i]) : 1);
   const at = (v, u, zf, wv) => { if (own) { const w = tw * v * v, c = Math.cos(w), n = Math.sin(w), zz = -(droop * len * v * v + 0.04 * len * v) - cu * v * v * v, up = zf + wv, x = u * c - up * n, y = zz + u * n + up * c; return [0, 1, 2].map((q) => P[q] + a[q] * v * len + sd[q] * x + nf[q] * y); }
     const dr = droop * len * v * v + 0.04 * len * v, vv = v * len, z = -dr + zf + wv;   /* the droop bends the tip down the face normal; the fold lifts the edge */
     return [P[0] + a[0] * vv + sd[0] * u + nf[0] * z, P[1] + a[1] * vv + sd[1] * u + nf[1] * z, P[2] + a[2] * vv + sd[2] * u + nf[2] * z]; };
   const verts = [], vv = [], lean = [], hwu = [], rib = !!o.rib, w = rib ? 3 : 2;   /* o.rib puts a midrib vertex at each station, so the fold is in the shape (a V seen edge-on reads as a leaf, not a line) */
   verts.push(at(0, 0, 0, 0)); vv.push(0); lean.push(0); hwu.push(0);
-  st.forEach((v, i) => { const hw0 = outline(v) * len * (o.hwMul?.[i] ?? 1), hw = hw0 * hs(i, 0), hw2 = hw0 * hs(i, 1), sg = (i + ph) % 2 ? 1 : -1;
+  st.forEach((v, i) => { const hw0 = outline(v) * len * (o.hwMul?.[i] ?? 1), hw = hw0 * hs(i, 0), hw2 = hw0 * hs(i, 1), sg = o.fine ? Math.sin(v * 7.5 + ph * 1.9) : (i + ph) % 2 ? 1 : -1;
     verts.push(at(v, -hw, fold * hw, wave * len * sg)); vv.push(v); lean.push(-1); hwu.push(hw / len);
     if (rib) { verts.push(at(v, 0, 0, 0)); vv.push(v); lean.push(0); hwu.push(0); }
     verts.push(at(v, hw2, fold * hw2, -wave * len * sg)); vv.push(v); lean.push(1); hwu.push(hw2 / len); });
@@ -292,6 +292,7 @@ function makeLeafTemplates(o) {
   const F = { ...formOf(o.form ?? o.leaf ?? (typeof o.species === 'string' ? o.species : null) ?? 'beech', !!o.lean), ...(o.over ?? null) }, fam = F.family;
   const nLeaves = o.leaves ?? F.leaves, len0 = o.len ?? F.len, nv = o.variants ?? CROWN.variants, seed = o.seed ?? 7, ns = o.stations ?? F.stations, sides = (o.sides ?? CROWN.sides) === 2 ? 2 : 1;
   const row = shapeRow(o.shape ?? F.shape), outline = leafOutline(row), pk = Math.max(0.12, Math.min(0.9, row.peak ?? 0.42)), SS = simpleStations(row, ns, pk, F.lobeSamples), ST = simpleStations(row, o.tipStations ?? F.tipStations, pk, F.lobeSamples), stSide = SS.st, stTip = ST.st;
+  const PLAIN = fam === 'simple' && !F.strip && !F.shoot && !F.rib && !(row.lobes > 0), FN = PLAIN && o.fine ? Array.from({ length: o.fine }, (_, i) => 0.5 - 0.5 * Math.cos(Math.PI * (i + 1) / (o.fine + 1))) : null;   /* o.fine: points a side, closer together at the base and the tip, where the edge turns */
   if (F.widen) { SS.mul = stSide.map((_, i) => (SS.mul?.[i] ?? 1) * F.widen); ST.mul = stTip.map((_, i) => (ST.mul?.[i] ?? 1) * F.widen); }   /* a leaf of one or two stations is a kite with less area than the polygon; widen gives the area back */
   const variants = [];
   for (let v = 0; v < nv; v++) {
@@ -333,11 +334,11 @@ function makeLeafTemplates(o) {
       if (fam === 'palmate') { palmateLeaf(acc, { P, a, sd, nf, len: size, row, k, centre, sides, lk, droop: dr, lobesMax: F.lobesMax, soft: F.soft }); continue; }
       if (F.shoot) { pushShoot(acc, { P, a, sd, nf, len: size, asp: F.shoot, sides, droop: dr, k, centre, lk }); continue; }
       if (F.strip) { pushStrip(acc, { P, a, sd, nf, len: size, strip: F.strip, sides, droop: dr, fold: F.fold ?? CROWN.fold, k, centre, lk }); continue; }
-      pushLeaf(acc, { P, a, sd, nf, len: size, outline, st: term ? stTip : stSide, hwMul: term ? ST.mul : SS.mul, sides, droop: dr, fold: F.fold ?? CROWN.fold, rib: F.rib, wave: CROWN.wave, ph: k + v, k, centre, out: acc, lk, hole: hash(v * 977 + k * 31 + 77, seed + 5) < F.hole });
+      pushLeaf(acc, { P, a, sd, nf, len: size, outline, fine: !!FN, st: FN ?? (term ? stTip : stSide), hwMul: FN ? null : term ? ST.mul : SS.mul, sides, droop: dr, fold: F.fold ?? CROWN.fold, rib: F.rib, wave: CROWN.wave, ph: k + v, k, centre, out: acc, lk, hole: hash(v * 977 + k * 31 + 77, seed + 5) < F.hole });
     }
     variants.push({ pos: Float32Array.from(acc.pos), nrm: Float32Array.from(acc.nrm), rid: Float32Array.from(acc.rid), lk: Float32Array.from(acc.lk), lv: Float32Array.from(acc.lv), lu: Float32Array.from(acc.lu), idx: Uint32Array.from(acc.idx), tris: acc.idx.length / 3 });
   }
-  return { variants, sides, form: F.name, family: fam, target: F.target, maxScale: F.maxScale, ...(F.backs === false ? { backs: false } : null), ...(F.cut ? { cut: F.cut } : null), ...(F.twig ? { twig: F.twig } : null), ...(F.thin ? { thin: F.thin } : null)   /* how soon the crown's coarser levels take over: the cluster build's own two factors (errScale on how far a piece moved, sizeErr on how much it grew, outline on how much a lobed leaf lost when it was drawn with fewer triangles) */, ...(F.core && !o.lean && o.core !== false ? { core: { ...F.core, variants: leafTemplates({ ...o, form: F.name, sides, over: F.core.over, core: false }).variants } } : null) };
+  return { variants, sides, plain: PLAIN ? ns : 0, form: F.name, family: fam, target: F.target, maxScale: F.maxScale, ...(F.backs === false ? { backs: false } : null), ...(F.cut ? { cut: F.cut } : null), ...(F.twig ? { twig: F.twig } : null), ...(F.thin ? { thin: F.thin } : null)   /* how soon the crown's coarser levels take over: the cluster build's own two factors (errScale on how far a piece moved, sizeErr on how much it grew, outline on how much a lobed leaf lost when it was drawn with fewer triangles) */, ...(F.core && !o.lean && o.core !== false ? { core: { ...F.core, variants: leafTemplates({ ...o, form: F.name, sides, over: F.core.over, core: false }).variants } } : null) };
 }
 
 /** the near level's quads read back (buildLeaves: 4 vertices a plain quad, 6 a cupped one; the second quad of a crossed card is another plain quad): -> arrays a card each */
