@@ -43,7 +43,7 @@ function pushLeaf(acc, o) {
     if (rib) { verts.push(at(v, 0, 0, 0)); vv.push(v); lean.push(0); hwu.push(0); }
     verts.push(at(v, hw2, fold * hw2, -wave * len * sg)); vv.push(v); lean.push(1); hwu.push(hw2 / len); });
   verts.push(at(1, 0, -0.02 * len, 0)); vv.push(1); lean.push(0); hwu.push(0);
-  if (own) um = 1.03 * Math.max(...hwu);   /* the leaf's own width, uneven halves and all: its veins reach its edge. spread-ok: a leaf's few points */
+  if (own) um = 1.03 * Math.max(1e-6, ...hwu);   /* the leaf's own width, uneven halves and all: its veins reach its edge. spread-ok: a leaf's few points */
   const tipV = 1 + w * ns; let tris;
   if (!rib) {
     tris = [[0, 2, 1]];
@@ -339,7 +339,7 @@ function makeLeafTemplates(o) {
     }
     variants.push({ pos: Float32Array.from(acc.pos), nrm: Float32Array.from(acc.nrm), rid: Float32Array.from(acc.rid), lk: Float32Array.from(acc.lk), lv: Float32Array.from(acc.lv), lu: Float32Array.from(acc.lu), idx: Uint32Array.from(acc.idx), tris: acc.idx.length / 3 });
   }
-  return { variants, sides, plain: PLAIN ? ns : 0, form: F.name, family: fam, target: F.target, maxScale: F.maxScale, ...(F.backs === false ? { backs: false } : null), ...(F.cut ? { cut: F.cut } : null), ...(F.twig ? { twig: F.twig } : null), ...(F.thin ? { thin: F.thin } : null)   /* how soon the crown's coarser levels take over: the cluster build's own two factors (errScale on how far a piece moved, sizeErr on how much it grew, outline on how much a lobed leaf lost when it was drawn with fewer triangles) */, ...(F.core && !o.lean && o.core !== false ? { core: { ...F.core, variants: leafTemplates({ ...o, form: F.name, sides, over: F.core.over, core: false }).variants } } : null) };
+  return { variants, sides, plain: PLAIN ? ns : 0, round: FN ? o.fine : 0, form: F.name, family: fam, target: F.target, maxScale: F.maxScale, ...(F.backs === false ? { backs: false } : null), ...(F.cut ? { cut: F.cut } : null), ...(F.twig ? { twig: F.twig } : null), ...(F.thin ? { thin: F.thin } : null)   /* how soon the crown's coarser levels take over: the cluster build's own two factors (errScale on how far a piece moved, sizeErr on how much it grew, outline on how much a lobed leaf lost when it was drawn with fewer triangles) */, ...(F.core && !o.lean && o.core !== false ? { core: { ...F.core, variants: leafTemplates({ ...o, form: F.name, sides, over: F.core.over, core: false }).variants } } : null) };
 }
 
 /** the near level's quads read back (buildLeaves: 4 vertices a plain quad, 6 a cupped one; the second quad of a crossed card is another plain quad): -> arrays a card each */
