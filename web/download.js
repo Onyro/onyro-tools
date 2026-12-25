@@ -5,6 +5,7 @@ import * as TSL from 'three/tsl';
 import { esc } from '/library-ui.js';
 import { guardCompileAsync } from '/sdk/src/speed/compile-guard.js';
 import { lockedCompile, RE_ENTER } from '/sdk/src/lens/slice-pace.js';
+import { leafTable } from '/sdk/src/recipes/botany/leaf-real.js';
 import { breathe, cutLeaves, fewer, isCut, leafPart, pictures, png } from '/download-leaves.js';
 
 export const FORMATS = [
@@ -35,7 +36,9 @@ async function shoot(renderer, camera, now, o, n, geo, m, target, W, h) {
   renderer.shadowMap.enabled = false; renderer.setMRT?.(null); renderer.setRenderTarget(target); renderer.setClearAlpha(0);
   try { return go(); } finally { if (clock) Object.defineProperty(clock, 'time', { value: live, writable: true, configurable: true, enumerable: true }); renderer.setRenderTarget(was); renderer.setMRT?.(wasM); renderer.setClearAlpha(a); renderer.shadowMap.enabled = sh; } };
   /* the card makes the drawing ready in the background while the page goes on; only then is it drawn */
-  await lockedCompile(() => aside(() => { const held = renderer[RE_ENTER]; renderer[RE_ENTER] = true; try { return renderer.compileAsync(s, camera); } finally { renderer[RE_ENTER] = held; } }), 'download'); await breathe(); aside(() => renderer.render(s, camera));
+  await lockedCompile(() => aside(() => { const held = renderer[RE_ENTER]; renderer[RE_ENTER] = true; try { return renderer.compileAsync(s, camera); } finally { renderer[RE_ENTER] = held; } }), 'download'); await breathe();
+  /* a point has no size on the screen, so a leaf's close detail would read as full on every corner (pale ribs, brown rims): the points take the plain leaf */
+  aside(() => { const G = leafTable(TSL, THREE).gain, was = G.value; if (m.userData.dots) G.value = 0; try { renderer.render(s, camera); } finally { G.value = was; } });
   return renderer.readRenderTargetPixelsAsync(target, 0, 0, W, h);
 }
 const srcOf = (o) => (Array.isArray(o.material) ? o.material[0] : o.material);
