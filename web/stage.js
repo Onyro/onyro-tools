@@ -1,0 +1,107 @@
+// stage.js: the front page's opening: twenty pieces standing along a misty path. The page's own scroll carries the eye from one to the next, the arrows step left and right, a drag goes round the piece in front.
+// Shapes grow in a worker, nearest first; only the pieces near the eye are kept and drawn; the picture rests when nobody is there.
+import * as THREE from 'three/webgpu';
+import * as TSL from 'three/tsl';
+import { elementOf, growShape } from '/pieces.js';
+const { Fn, cameraPosition, color, exp, float, instancedBufferAttribute, length, max, mix, mod, mx_noise_float, positionView, positionWorld, positionWorldDirection, pow, smoothstep, time, uniform, uv, vec2, vec3 } = TSL;
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), ease = (t) => t * t * t * (t * (6 * t - 15) + 10);
+
+export async function openStage({ canvas, pieces, at, first, onLost, calm }) {
+  const phone = innerWidth < 760, KEEP = phone ? 3 : 7, FOV = 34, tan = Math.tan((FOV * Math.PI) / 360);
+  const renderer = new THREE.WebGPURenderer({ canvas, antialias: true }); let ratio = Math.min(devicePixelRatio, phone ? 1.5 : 1.75);
+  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05; renderer.shadowMap.enabled = true; await renderer.init();
+  renderer.onDeviceLost = (i) => { stop = true; onLost?.(i); };
+  let stop = false; const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(FOV, 1, 0.05, 200);
+
+  // ---- the air: one colour for the haze, the horizon and the far ground, so there is no edge anywhere
+  const air = uniform(new THREE.Color()), deep = uniform(new THREE.Color()), floor = uniform(new THREE.Color()), near = uniform(8), far = uniform(26), eyeAt = uniform(new THREE.Vector3());
+  const haze = smoothstep(near, far, length(positionView));
+  scene.fogNode = TSL.fog(air, haze);
+  scene.backgroundNode = Fn(() => { const y = positionWorldDirection.y, n = mx_noise_float(positionWorldDirection.mul(vec3(2.2, 5, 2.2)).add(vec3(0, time.mul(0.02), 0))); return mix(air, deep, smoothstep(0.0, 0.55, max(y, 0).add(n.mul(0.05)))); })();
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(400, 400).rotateX(-Math.PI / 2), new THREE.MeshStandardNodeMaterial({ roughness: 0.95, metalness: 0 })); ground.receiveShadow = true;
+  ground.material.colorNode = Fn(() => { const p = positionWorld.xz, n = mx_noise_float(vec3(p.x.mul(0.9), 0, p.y.mul(0.9))).mul(0.5).add(mx_noise_float(vec3(p.x.mul(5), 3, p.y.mul(5))).mul(0.25)); return floor.mul(n.mul(0.35).add(1)); })(); scene.add(ground);
+
+  // ---- light: a warm key, a cool fill, a strong rim from behind that draws every edge
+  const SUN = new THREE.Vector3(0.52, 0.72, 0.46).normalize(), key = new THREE.DirectionalLight(0xfff0dc, 3.1), rim = new THREE.DirectionalLight(0xdce8ff, 2.6), fill = new THREE.DirectionalLight(0xbccbf0, 0.7), hemi = new THREE.HemisphereLight(0xdfe8ff, 0x6a625c, 0.75);
+  key.castShadow = true; key.shadow.mapSize.setScalar(phone ? 1024 : 2048); Object.assign(key.shadow.camera, { left: -3.4, right: 3.4, top: 3.4, bottom: -3.4, near: 1, far: 24 }); key.shadow.normalBias = 0.012; key.shadow.radius = 5;
+  scene.add(key, key.target, rim, rim.target, fill, fill.target, hemi);
+
+  // ---- motes: specks and soft discs of light in a box that travels with the eye; nothing shows depth like them
+  { const n = phone ? 220 : 520, P = new Float32Array(n * 3), S = new Float32Array(n), B = [22, 7, 26]; let s = 7; const R = () => ((s = (s * 16807) % 2147483647) / 2147483647);
+    for (let i = 0; i < n; i++) { for (let a = 0; a < 3; a++) P[i * 3 + a] = R() * B[a]; S[i] = R() < 0.05 ? 0.06 + R() * 0.1 : 0.008 + R() * R() * 0.024; }
+    const m = new THREE.SpriteNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }), p = instancedBufferAttribute(new THREE.InstancedBufferAttribute(P, 3)), size = instancedBufferAttribute(new THREE.InstancedBufferAttribute(S, 1)), box = vec3(...B);
+    const drift = p.add(vec3(time.mul(0.05), time.mul(0.03), 0)).add(vec3(TSL.sin(time.mul(0.3).add(p.z)).mul(0.2), 0, 0)), rel = mod(drift.sub(eyeAt.mul(vec3(1, 0, 1))), box).sub(vec3(B[0] / 2, 0.1, B[2] / 2));
+    m.positionNode = rel.add(eyeAt.mul(vec3(1, 0, 1))); m.scaleNode = size;
+    const d = length(uv().sub(0.5)).mul(2), soft = smoothstep(1, 0.1, d), away = length(rel); m.colorNode = mix(air, color('#fff1dc'), 0.75); m.opacityNode = soft.mul(smoothstep(0.6, 2.4, away)).mul(smoothstep(13, 7, away)).mul(mix(0.75, 0.1, smoothstep(0.03, 0.06, size))); m.fog = false;
+    const motes = new THREE.Sprite(m); motes.count = n; motes.frustumCulled = false; motes.renderOrder = 5; scene.add(motes); }
+
+  // ---- the places: a path that weaves, so the next piece always waits in the haze beside the one in front
+  let R = 6, D = 10, W = 1, H = 1; const spot = (i, out) => out.set((i % 2 ? 1 : -1) * D * 0.27, 0, -i * D), a = new THREE.Vector3(), b = new THREE.Vector3();
+  const P = pieces.map((p, i) => { const g = new THREE.Group(); scene.add(g); return { ...p, i, g, state: '', mesh: null, air: new THREE.Color(p.air), deep: new THREE.Color(p.air).multiplyScalar(0.16), floor: new THREE.Color(p.air).lerp(new THREE.Color('#8b8177'), 0.35).multiplyScalar(0.8) }; });
+
+  /** the name, large, standing behind its piece */
+  function nameplate(p) {
+    const words = p.name.split(' '), narrow = W / H < 0.9, lines = []; for (const w of words) { const l = lines.at(-1); if (l && (l + ' ' + w).length <= (narrow ? 9 : 15)) lines[lines.length - 1] = l + ' ' + w; else lines.push(w); }
+    const c = document.createElement('canvas'), x = c.getContext('2d'), px = phone ? 150 : 230, font = `500 ${px}px Inter, ui-sans-serif, system-ui, sans-serif`; x.font = font; if ('letterSpacing' in x) x.letterSpacing = `${-px * 0.045}px`;
+    const w = Math.max(...lines.map((l) => x.measureText(l).width)) + px * 0.2; c.width = Math.ceil(w); c.height = Math.ceil(lines.length * px * 0.98 + px * 0.3); x.font = font; if ('letterSpacing' in x) x.letterSpacing = `${-px * 0.045}px`; x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle';
+    lines.forEach((l, k) => x.fillText(l, c.width / 2, (k + 0.62) * px * 0.98)); const t = new THREE.CanvasTexture(c); t.anisotropy = 4;
+    const o = uniform(0), m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false }); m.fog = false; m.colorNode = mix(air.mul(3.2), color('#ece8df'), 0.72); m.opacityNode = TSL.texture(t).a.mul(o);
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(c.width / c.height, 1), m); mesh.renderOrder = -1; mesh.userData = { o, lines: lines.length, ratio: c.width / c.height, free() { t.dispose(); m.dispose(); mesh.geometry.dispose(); } }; return mesh;
+  }
+  function layPlate(p) { const m = p.plate, back = R * 0.42, wide = 2 * tan * (R + back) * (W / H) * (W / H < 0.9 ? 0.92 : 0.86), h = Math.min(wide / m.userData.ratio, (W / H < 0.9 ? 1.1 : 1.75) * (m.userData.lines > 1 ? 1.75 : 1)); m.scale.setScalar(h); m.position.set(0, (W / H < 0.9 ? 2.9 : 1.75) , -back); }
+
+  // ---- growing: the worker first; where it cannot run, on the page between two frames
+  let W0 = null, seq = 0; const wait = new Map();
+  try { W0 = new Worker(new URL('./grow-worker.js', import.meta.url), { type: 'module' }); W0.onmessage = ({ data: d }) => { const j = wait.get(d.id); if (!j) return; wait.delete(d.id); d.error ? j[1](new Error(d.error)) : j[0](d); }; W0.onerror = () => { W0 = null; for (const j of wait.values()) j[1](new Error('no worker')); wait.clear(); }; } catch { W0 = null; }
+  async function shapeOf(p, el) {
+    if (W0) try { const d = await new Promise((ok, no) => { wait.set(++seq, [ok, no]); W0.postMessage({ id: seq, of: p.of, knobs: p.knobs }); }), g = new THREE.BufferGeometry(); for (const [n, t] of Object.entries(d.attrs)) g.setAttribute(n, new THREE.BufferAttribute(t.array, t.itemSize, t.normalized)); if (d.index) g.setIndex(new THREE.BufferAttribute(d.index, 1)); return g; } catch (e) { console.warn('[stage]', p.name, e.message); }
+    return growShape(THREE, el, p.knobs);
+  }
+  const SUNU = uniform(SUN.clone());
+  async function grow(p) {
+    p.state = 'growing';
+    try {
+      const el = await elementOf(p.of), g = await shapeOf(p, el); if (stop) return; g.computeBoundingBox(); const B = g.boundingBox, c = B.getCenter(new THREE.Vector3()), s = B.getSize(new THREE.Vector3()), k = Math.min((p.tall ?? 2.75) / s.y, 3.1 / Math.max(s.x, s.z));
+      if (!p.mat) { const made = el.material({ THREE, TSL, SUN, SUNU, L: SUNU }, { ...el.defaults, ...p.knobs }); p.mat = made.mat ?? made; p.attach = made.attach; }
+      const m = new THREE.Mesh(g, p.mat); m.castShadow = m.receiveShadow = true; m.scale.setScalar(k); m.position.set(-c.x * k, -B.min.y * k - 0.01, -c.z * k); p.attach?.(m); m.frustumCulled = false; p.high = s.y * k;
+      if (!p.mat.transparent) { const o = new THREE.Group(); o.add(m); await renderer.compileAsync(o, camera, scene).catch(() => {}); }
+      if (stop) return; p.g.add(m); p.mesh = m; p.state = 'here'; if (!p.plate) { p.plate = nameplate(p); p.g.add(p.plate); } layPlate(p); wake();
+      if (p.i === Math.round(at())) { await settled(); first?.(); first = null; }
+    } catch (e) { p.state = 'failed'; console.error('[stage]', p.name, e); }
+  }
+  let busy = false; async function tend() {
+    if (busy || stop) return; busy = true;
+    try { for (;;) { const c = clamp(at(), 0, P.length - 1), near_ = [...P].sort((x, y) => Math.abs(x.i - c - 0.2) - Math.abs(y.i - c - 0.2)); for (const p of near_.slice(KEEP + 1)) if (p.mesh) { p.g.remove(p.mesh); p.mesh.geometry.dispose(); p.mesh = null; p.state = ''; }
+      const n = near_.slice(0, KEEP).find((p) => !p.state); if (!n || stop) break; await grow(n); await new Promise((r) => setTimeout(r, 60)); } } finally { busy = false; }
+  }
+  const settled = () => new Promise((r) => { let n = 0; const f = () => (++n > 3 ? r() : requestAnimationFrame(f)); requestAnimationFrame(f); });
+
+  // ---- the eye
+  function size() {
+    W = canvas.clientWidth || innerWidth; H = canvas.clientHeight || innerHeight; const asp = W / H; renderer.setPixelRatio(ratio); renderer.setSize(W, H, false); camera.aspect = asp;
+    R = Math.max((2.75 * 1.5) / (2 * tan), (3.1 * 1.12) / (2 * tan * asp)); D = Math.max(9.5, R * 1.35); near.value = R + 1.6; far.value = R + D * 1.75; P.forEach((p) => { spot(p.i, p.g.position); if (p.plate) layPlate(p); }); camera.updateProjectionMatrix(); wake();
+  }
+  let pos = at(), yaw = 0, pitch = 0, vy = 0, vp = 0, held = false, last = performance.now(), awake = last, on = true, raf = 0, px = 0, py = 0, mx = 0, my = 0, slow = 0;
+  const wake = () => { awake = performance.now(); if (!raf && on && !stop) { last = performance.now(); raf = requestAnimationFrame(frame); } };
+  function frame(t) {
+    raf = 0; if (stop || !on) return; const dt = Math.min(0.05, (t - last) / 1000) || 0.016; const gap = t - last; last = t;
+    if (gap > 30 && gap < 200) slow++; else slow = Math.max(0, slow - 0.5); if (slow > 45 && ratio > 1) { ratio = Math.max(1, ratio - 0.25); slow = 0; size(); }
+    const want = clamp(at(), 0, P.length - 1), f0 = Math.floor(want), fr = want - f0, idle = t - awake, w2 = idle > 260 && !held ? Math.round(want) : f0 + ease(clamp((fr - 0.12) / 0.76, 0, 1));   /* a pause on every piece; left alone, it always lands on one */
+    pos += (w2 - pos) * (calm ? 1 : 1 - Math.exp(-dt * 4.2)); const i = clamp(Math.floor(pos), 0, P.length - 1), j = Math.min(i + 1, P.length - 1), f = pos - i, off = Math.min(1, 2 * Math.min(f, 1 - f));
+    if (!held) { yaw += vy * dt; pitch += vp * dt; vy *= Math.exp(-dt * 2.6); vp *= Math.exp(-dt * 5); if (off > 0.12) { yaw -= Math.round(yaw / (2 * Math.PI)) * 2 * Math.PI; yaw *= Math.exp(-dt * 5); vy *= Math.exp(-dt * 5); } pitch *= Math.exp(-dt * (off > 0.12 ? 5 : 0.4)); if (!calm && off < 0.05 && Math.abs(vy) < 0.4) yaw += dt * 0.09 * clamp(1 - (idle - 14000) / 4000, 0, 1); }
+    mx += (px - mx) * (1 - Math.exp(-dt * 3)); my += (py - my) * (1 - Math.exp(-dt * 3));
+    spot(i, a); spot(j, b); const s = ease(f), cx = a.x + (b.x - a.x) * (f < 0.62 ? ease(f / 0.62) : 1), cz = a.z + (b.z - a.z) * f, tall = 1.3 + (W / H < 0.9 ? 0.25 : 0);
+    const Y = yaw + mx * 0.09, T = clamp(0.1 + pitch - my * 0.05, 0.015, 1.1), r = R * (1 + off * 0.04), lift = tall + off * 0.12;
+    camera.position.set(cx + Math.sin(Y) * Math.cos(T) * r, Math.max(0.22, lift + Math.sin(T) * r), cz + Math.cos(Y) * Math.cos(T) * r); camera.lookAt(cx + (b.x - a.x) * (s - ease(Math.min(1, f / 0.62))) * 0.35, lift - (W / H < 0.9 ? 0.45 : 0.02), cz); eyeAt.value.copy(camera.position);
+    const A = P[i], N = P[j]; air.value.copy(A.air).lerp(N.air, s); deep.value.copy(A.deep).lerp(N.deep, s); floor.value.copy(A.floor).lerp(N.floor, s);
+    key.target.position.set(cx, 1.2, a.z + (b.z - a.z) * s); key.position.copy(key.target.position).addScaledVector(SUN, 11); rim.target.position.copy(key.target.position); rim.position.copy(key.target.position).add(b.set(-3.5, 4.2, -6)); fill.target.position.copy(key.target.position); fill.position.copy(key.target.position).add(b.set(-6, 2.5, 5));
+    ground.position.set(camera.position.x, 0, camera.position.z);
+    for (const p of P) { p.g.visible = !!p.mesh && p.i > pos - 1.15 && p.i < pos + 2.6; if (p.plate) p.plate.userData.o.value = 0.92 * ease(clamp(1 - Math.abs(p.i - pos) * 1.7, 0, 1)); if (p.plate) p.plate.visible = p.plate.userData.o.value > 0.003; if (p.plate?.visible) { p.plate.quaternion.copy(camera.quaternion); const dx = p.g.position.x - camera.position.x, dz = p.g.position.z - camera.position.z, l = (R * 0.42) / Math.hypot(dx, dz); p.plate.position.x = dx * l; p.plate.position.z = dz * l; } }
+    renderer.render(scene, camera); onmove?.(pos); if (idle > 700 || Math.abs(w2 - pos) < 0.02) tend();
+    if (idle < 18500 || Math.abs(w2 - pos) > 0.001 || held) raf = requestAnimationFrame(frame);
+  }
+  let onmove = null;
+  const api = { size, wake, tend, pieces: P, get pos() { return pos; }, set onmove(f) { onmove = f; }, show(v) { on = v; if (v) wake(); }, jump() { pos = at(); }, look(x, y) { px = x; py = y; wake(); },
+    drag(dx, dy, dtm) { held = true; const k = 5.2 / Math.min(W, 900); yaw -= dx * k; pitch = clamp(pitch + dy * k * 0.7, -0.09, 0.95); if (dtm > 0) { vy = vy * 0.6 - 0.4 * ((dx * k) / dtm); vp = 0; } wake(); }, drop(still) { held = false; if (still || calm) vy = 0; vy = clamp(vy, -5, 5); wake(); }, turn(v) { vy += v; wake(); } };
+  size(); tend(); return api;
+}

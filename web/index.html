@@ -9,12 +9,24 @@
 <meta property="og:title" content="Onyro Tools"><meta property="og:description" content="Open source playgrounds that grow plants, anemones and stranger things in your browser."><meta property="og:type" content="website"><meta property="og:url" content="https://tools.onyro.com/"><meta property="og:image" content="https://tools.onyro.com/pictures/tideglass.webp">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/site.css">
+<script type="importmap">{ "imports": { "three": "/vendor/three/build/three.webgpu.js", "three/webgpu": "/vendor/three/build/three.webgpu.js", "three/tsl": "/vendor/three/build/three.tsl.js", "three/addons/": "/vendor/three/examples/jsm/" } }</script>
+<script type="module" src="/hero.js"></script>
 <script type="module" src="/home.js"></script>
 </head>
 <body class="home">
 <header class="top"><a class="mark" href="/" aria-label="Onyro Tools"><img src="/onyro-logo.svg" alt="" width="122" height="34"><span>Tools</span></a><nav aria-label="Page"><a href="#ours">Variations</a><a href="#yours">Yours</a><a href="#credits">Credits</a><a href="https://github.com/Onyro/onyro-tools">GitHub</a></nav></header>
+<section id="stage" aria-roledescription="carousel" aria-label="Twenty pieces grown with these tools">
+<div class="view">
+<div class="still" id="still" aria-hidden="true"></div>
+<canvas id="show" tabindex="0" role="img" aria-label="A piece in 3D. Drag to go round it, left and right arrows for the next one."></canvas>
+<div class="cap"><div class="hello" id="hello"><h1>Grow something nobody has seen</h1><p>Free, open source playgrounds for plants, anemones and stranger things.</p></div>
+<div class="what" id="what" aria-live="polite"><h2 id="whatname"></h2><p id="whatline"></p></div><a class="go" id="open" href="/play.html">Open this one</a></div>
+<div class="step"><button type="button" id="prev" aria-label="Previous piece"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12 4 6 10l6 6"/></svg></button><span id="count"></span><button type="button" id="next" aria-label="Next piece"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m8 4 6 6-6 6"/></svg></button></div>
+<a class="down" href="#tools">All tools<svg viewBox="0 0 20 20" aria-hidden="true"><path d="m4 8 6 6 6-6"/></svg></a>
+<div class="bar" aria-hidden="true"><i id="bar"></i></div>
+</div>
+</section>
 <main>
-<section class="hero"><h1>Grow something nobody has seen</h1><p>Free, open source playgrounds for plants, anemones and stranger things.</p></section>
 <p class="notice slim" id="nogpu" hidden>This browser cannot draw the tools yet. A recent Chrome or Edge on a computer can, and so can Safari 26.</p>
 <div id="tools" aria-live="polite"></div>
 <section id="ours"><h2>Variations</h2><p class="line">Made by Anthony with these tools. Open one and take it further.</p><div class="pick" id="pick" role="group" aria-label="Show variations of"></div><div class="grid small" id="made"></div><button type="button" class="more" id="more" hidden>Show all</button></section>
