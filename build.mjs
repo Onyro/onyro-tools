@@ -10,7 +10,6 @@ await build({
   bundle: true, splitting: true, format: 'esm', minify: true, target: 'es2022', legalComments: 'none', logLevel: 'warning', logOverride: { 'empty-import-meta': 'silent' },
   plugins: [{ name: 'site', setup(b) {
     b.onResolve({ filter: /^three(\/|$)/ }, (a) => ({ path: a.path, external: true }));
-    b.onResolve({ filter: /^\/vendor\/gsap\// }, (a) => ({ path: a.path, external: true }));   /* GSAP goes out as it came, its notice on top */
     b.onResolve({ filter: /^\// }, (a) => (a.kind === 'entry-point' ? undefined : { path: path.join(W, a.path) }));
     /* a worker's address is written from its own file: once bundled, from the site's root */
     b.onLoad({ filter: /\.js$/ }, rooted);

@@ -1,6 +1,5 @@
 // stage.js: the front page's opening: twenty pieces standing along a misty path. The page's own scroll carries the eye from one to the next, the arrows step left and right, a drag goes round the piece in front.
 // Shapes grow in a worker, nearest first; only the pieces near the eye are kept and drawn; the picture rests when nobody is there.
-import '/vendor/gsap/gsap.min.js';
 import * as THREE from 'three/webgpu';
 import * as TSL from 'three/tsl';
 import { elementOf, growShape } from '/pieces.js';

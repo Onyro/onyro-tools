@@ -1,6 +1,6 @@
 // hero.js: the opening of the front page: which piece the scroll stands at, the arrows, the drag, the words; the 3D itself is stage.js, and stills stand in until it draws (or where it cannot)
-import { canDraw } from '/site.js'; import '/vendor/gsap/gsap.min.js';
-const $ = (id) => document.getElementById(id), root = $('stage'), canvas = $('show'), calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+import { canDraw } from '/site.js';
+const $ = (id) => document.getElementById(id), root = $('stage'), canvas = $('show'), calm = matchMedia('(prefers-reduced-motion: reduce)').matches || !globalThis.gsap;
 const pieces = await fetch('/stage.json').then((r) => r.json()), N = pieces.length, span = () => (root.offsetHeight - innerHeight) / (N - 1), at = () => Math.min(N - 1, Math.max(0, (scrollY - root.offsetTop) / span()));
 let shown = -1, S = null; const gsap = globalThis.gsap;
 /* the words come in a beat after the piece: the headline word by word, then the line under it */
