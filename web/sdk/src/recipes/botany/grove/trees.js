@@ -56,7 +56,7 @@ const crownTarget = (T) => (CROWN_Q('beechtris') != null ? CROWN_TRIS : T.target
  */
 const CROWN_WOOD_Q = CROWN_Q('woodcrown'), CROWN_WOOD = CROWN_WOOD_Q === 'full' ? null : Number.isFinite(+CROWN_WOOD_Q) && CROWN_WOOD_Q !== null && CROWN_WOOD_Q !== '' ? Math.max(0.1, Math.min(1, +CROWN_WOOD_Q)) : 0.4;
 /* does this tree wear the new leaf here (leaf-real.js: its species is in the app, or the trial is on)? */
-const leafNew = (P) => LEAF.has((P.desc ?? P).roots?.[0]?.species);
+const leafNew = (P) => LEAF.on || LEAF.has((P.desc ?? P).roots?.[0]?.species);
 const crownKeyOf = (P, g) => `${solidClusterKey(P, g)}|${CROWN.tag}|${P.crown.form}|${P.crown.target}|${CROWN_SIDES}${CROWN_BACKS ? 'b' : ''}|${CROWN_INNER}${P.crown.lean ? '|lean' : ''}${LEAN_JUNGLE && P.desc.jungle ? '|jl2' : ''}${leafNew(P) ? '|lf1' : ''}`;
 /*
  * WHOLE WOODS ON MESHLETS (?wholewoods=1, Switches row "Whole woods on meshlets"). Every grove tree on a
