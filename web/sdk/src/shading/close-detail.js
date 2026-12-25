@@ -122,6 +122,7 @@ export const MACRO_KEYS = Object.keys(MACRO_SCHEMA);
 export const FORM_SCHEMA = { macroForm: mnum(1, 0, 1.5, 'folds darker and richer, crests lighter and warmer', 'form contrast') };
 /* no lit tips; iridescence 0: no turning hue; micro bump 0: no relief). The Close detail switch at Before gives the old look */
 export const COATS = {
+  'siphon': { macro: 1, macroForm: 1.2, macroLumps: 0.12, macroNet: 0.5, macroFold: 0.5, macroDots: 0.25, macroCell: 1.3, macroGrain: 0.9, macroRelief: 0.45, macroDepth: 0.6, macroIris: 0.14, macroEdge: 1.2, macroInner: 0.55, macroTip: 0.3, macroWalk: 0.1, livingWet: 0.7, livingLight: 0.45 },
   'bowl coral': { macro: 1, macroForm: 1.5, macroLumps: 0.15, macroFold: 0.6, macroRows: 0, macroDots: 0.12, macroCell: 1.5, macroGrain: 1, macroRelief: 0.35, macroDepth: 0.55, macroIris: 0.12, macroEdge: 1, macroInner: 0.4, macroTip: 0.08, macroWalk: 0.2, livingWet: 0.7, livingLight: 0.5 },
   'tideglass': { macro: 1, macroForm: 1, macroLumps: 0.08, macroNet: 0.5, macroFold: 0.5, macroDots: 0.12, macroCell: 1.5, macroGrain: 1, macroRelief: 0.4, macroDepth: 0.3, macroIris: 0.04, macroEdge: 1.1, macroInner: 0.5, macroTip: 0.3, macroWalk: 0.06, livingWet: 0.55, livingLight: 0.1 },
   'fluted': { macro: 1, macroForm: 1.25, macroLumps: 0.2, macroFold: 0.45, macroDots: 0.12, macroCell: 1.5, macroGrain: 1.2, macroRelief: 0.45, macroDepth: 0.75, macroIris: 0.15, macroEdge: 1.1, macroInner: 0.4, macroTip: 0.25, macroWalk: 0.08, livingWet: 0.8, livingLight: 0.05 },

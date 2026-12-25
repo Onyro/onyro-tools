@@ -20,7 +20,7 @@ export const ALIEN_SPECS = {
     words: 'A fused colony of one to five fluid towers 8 to 20 m tall: inflated, finely ribbed orange onion bulbs with a glossy cap, on flowing ribbed green stalks that narrow at the waist and flare into ribbed feet, over a soft porous orange base of fused mounds with a few small pale offshoots. Green grades into orange; glossy, slightly translucent skin.',
     tags: ['siphon', 'bulb', 'bulbous', 'colony', 'tower', 'ribbed', 'onion', 'orange', 'green', 'porous', 'translucent', 'glossy'], memberWords: ['siphon colony', 'bulb colony', 'bulbous siphon', 'onion bulb tower'],
     schema: SIPHON_SCHEMA, defaults: SIPHON_DEFAULTS, presets: SIPHON_PRESETS, roles: SIPHON_ROLES, parts: SIPHON_PARTS, levels: SIPHON_LEVELS, meshOf: siphonMesh,
-    mat: { round: 'siphon colony', living: 'bulb', porous: [4], glow: [2, 3], gloss: { 2: 0.16, 3: 0.08, 5: 0.3, 4: 0.75 }, ribs: (K) => K.ribs },
+    mat: { round: 'siphon colony', living: 'bulb', coat: 'siphon', sheets: [6], gels: [3, 5, 7], ribbed: { 1: 0.45, 2: 0.5 }, porous: [4], glow: [2, 3], gloss: { 2: 0.2, 3: 0.22, 5: 0.28, 4: 0.7, 6: 0.25, 7: 0.2 }, ribs: (K) => K.ribs },
     size: (K) => K.height, crownK: (K) => K.baseWidth / 2 / K.height, sizeM: (K) => [K.baseWidth, K.height, K.baseWidth],
   },
   'alien-frilled-column': {

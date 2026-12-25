@@ -3,7 +3,7 @@ export const ROUNDS = {
   fluted: true,                       /* fluted anemone: the first round */
   reef: true,                         /* the Reef maker and what it grows: new things, never seen another way */
   disc: false, 'bowl coral': false, tideglass: false,
-  'siphon colony': false, 'frilled column': false, 'anemone flower': false, 'petal fungus': false, 'wave spire': false, anemones: false,
+  'siphon colony': true, 'frilled column': false, 'anemone flower': false, 'petal fungus': false, 'wave spire': false, anemones: false,
   'hybrid trees': false, 'coral bloom': false, 'coral fronds': false, 'coral studio': false, 'filament cup': false,
   villas: false,
   bark: true,                         /* every trunk: the close detail and the rim on bark. The barks at real sizes have their own switch, Environment, Bark, New bark (botany/bark.js) */
