@@ -1,6 +1,7 @@
 // layer-warm.js. A SHADER CHANGE NEVER BLOCKS A FRAME: the new variant is compiled off the frame first, in the scene pass's own context, while the old look stays drawn; then it is swapped in one frame, and because the new WGSL is the same text three finds the programs and the pipeline it already made (Pipelines: programs keyed by the shader string, pipelines by programs + render state), so the swap builds nodes (tens of ms) and no driver compile. warmObjects(ctx, objects) compileAsync of objects not drawn yet (a group, a mesh), in ctx.target()'s render target and MRT, through lens/slice-pace.js budgetedCompile (the one warm path: it awaits the meshlet pipeline's async prepare BEFORE setting the target, swaps in the plain pipeline for the call, and keeps the page's target as the output; run 3 set the target around compileAsync itself, the prepare's await lost it, the twin compiled for the canvas: a 7 s frame at the swap and 8 validation errors) and the compile guard; a transparent object is never compiled (CLAUDE.md): false, the caller re-keys as before. ctx { renderer, scene, camera, target?: () => ({ rt, mrt }) }. Resolves when every pipeline is made. rekeyWarm(ctx, list) the re-keys of a material set: each drawn material gets a TWIN (mat.clone(), setup(twin): the new nodes), proxies of its drawn meshes (same geometry, instancing, shadows, matrix) compile the twin; then each live re-key runs (setup(mat), needsUpdate) and the twins are disposed 3 frames later (after the live draws hold the pipelines). A re-key whose material is not drawn runs at once. installLayerWarm(ctx) registers rekeyWarm for this page (globalThis[Symbol.for('lens.layerWarm')]); a run waits for 0) }
 import { guardCompileAsync } from '../speed/compile-guard.js';
 import { budgetedCompile } from '../lens/slice-pace.js';
+import { rehearse } from './rehearse.js';
 
 const ST = (globalThis.__layerWarm ??= { runs: 0, warmMs: 0, lastMs: 0, proxies: 0, live: 0, failed: 0, pending: 0, last: null });
 const frames = (n) => new Promise((r) => { let k = 0; const f = () => (++k >= n ? r() : requestAnimationFrame(f)); if (typeof requestAnimationFrame === 'function') requestAnimationFrame(f); else r(); });
@@ -77,10 +78,11 @@ export async function warmSubject(ctx, root, { cap = 64 } = {}) {
     const G = o.geometry, lay = Object.keys(G?.attributes ?? {}).sort().map((k) => k + G.attributes[k].itemSize + (G.attributes[k].isInstancedBufferAttribute ? 'i' : '')).join(',') + (G?.index ? ':x' : '') + (o.isInstancedMesh ? ':I' : '') + (G?.isInstancedBufferGeometry ? ':IG' : '');
     const k = ms.map((m) => m.uuid).join('+') + '/' + lay + '/' + o.side; if (seen.has(k)) return; seen.add(k); const p = proxyOf(THREE, o, o.material); p.visible = true; g.add(p); });
   if (!g.children.length) return { proxies: 0, ms: 0, ok: true, release() {} };
+  const said = rehearse(ctx.renderer, ctx.scene, ctx.camera, g.children);   /* each text written once and thrown away, so the warm-up writes the one the frame asks for */
   let ok = false; try { ok = await warmObjects(ctx, g); } catch (e) { console.warn('[layer warm] subject:', e?.message ?? e); }
   const held = [...g.children]; g.clear(); ST.standins = (ST.standins ?? 0) + held.length; let done = false;
   const r = { proxies: held.length, ms: Math.round(performance.now() - t0), ok, release() { if (done) return; done = true; for (const p of held) { try { p.dispatchEvent({ type: 'dispose' }); } catch (e) { /* gone */ } } ST.standins = Math.max(0, ST.standins - held.length); held.length = 0; } };
-  ST.subject = { proxies: r.proxies, ms: r.ms, ok }; return r;
+  ST.subject = { proxies: r.proxies, ms: r.ms, ok, rehearsed: said }; return r;
 }
 
 export function installLayerWarm(ctx) { const W = (list) => rekeyWarm(ctx, list); globalThis[Symbol.for('lens.layerWarm')] = W; return W; }
