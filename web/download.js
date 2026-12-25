@@ -3,6 +3,7 @@
 import * as THREE from 'three/webgpu';
 import * as TSL from 'three/tsl';
 import { esc } from '/library-ui.js';
+import { lockedCompile, RE_ENTER } from '/sdk/src/lens/slice-pace.js';
 import { breathe, cutLeaves, fewer, isCut, leafPart, pictures, png } from '/download-leaves.js';
 
 export const FORMATS = [
@@ -27,9 +28,12 @@ export function meshesOf(root) {
 /** draws one still picture with a piece's own transform and one moment in time, and reads it back */
 async function shoot(renderer, camera, now, o, n, geo, m, target, W, h) {
   const q = o.isInstancedMesh ? new THREE.InstancedMesh(geo, m, n) : new THREE.Mesh(geo, m); if (o.isInstancedMesh) { q.instanceMatrix = o.instanceMatrix; q.instanceColor = o.instanceColor; } q.userData = o.userData; q.frustumCulled = false; q.matrixAutoUpdate = q.matrixWorldAutoUpdate = false; q.matrix.copy(o.matrixWorld); q.matrixWorld.copy(o.matrixWorld); q.isPoints = !!m.userData.dots;
-  const s = new THREE.Scene(); s.matrixWorldAutoUpdate = false; s.add(q); const was = renderer.getRenderTarget(), wasM = renderer.getMRT?.() ?? null, a = renderer.getClearAlpha(), sh = renderer.shadowMap.enabled; const clock = renderer._nodes?.nodeFrame, live = clock?.time; if (clock) Object.defineProperty(clock, 'time', { get: () => now, set() {}, configurable: true, enumerable: true });   /* every pass sees the piece at one moment, so nothing sways between them */
+  const s = new THREE.Scene(); s.matrixWorldAutoUpdate = false; s.add(q);
+  const aside = (go) => { const was = renderer.getRenderTarget(), wasM = renderer.getMRT?.() ?? null, a = renderer.getClearAlpha(), sh = renderer.shadowMap.enabled; const clock = renderer._nodes?.nodeFrame, live = clock?.time; if (clock) Object.defineProperty(clock, 'time', { get: () => now, set() {}, configurable: true, enumerable: true });   /* every pass sees the piece at one moment, so nothing sways between them */
   renderer.shadowMap.enabled = false; renderer.setMRT?.(null); renderer.setRenderTarget(target); renderer.setClearAlpha(0);
-  try { renderer.render(s, camera); } finally { if (clock) Object.defineProperty(clock, 'time', { value: live, writable: true, configurable: true, enumerable: true }); renderer.setRenderTarget(was); renderer.setMRT?.(wasM); renderer.setClearAlpha(a); renderer.shadowMap.enabled = sh; }
+  try { return go(); } finally { if (clock) Object.defineProperty(clock, 'time', { value: live, writable: true, configurable: true, enumerable: true }); renderer.setRenderTarget(was); renderer.setMRT?.(wasM); renderer.setClearAlpha(a); renderer.shadowMap.enabled = sh; } };
+  /* the card makes the drawing ready in the background while the page goes on; only then is it drawn */
+  await lockedCompile(() => aside(() => { const held = renderer[RE_ENTER]; renderer[RE_ENTER] = true; try { return renderer.compileAsync(s, camera); } finally { renderer[RE_ENTER] = held; } }), 'download'); await breathe(); aside(() => renderer.render(s, camera));
   return renderer.readRenderTargetPixelsAsync(target, 0, 0, W, h);
 }
 const srcOf = (o) => (Array.isArray(o.material) ? o.material[0] : o.material);
@@ -157,7 +161,7 @@ async function still(parts0) {
   const k0 = Math.min(1, 16000 / H0); S = Math.floor(S * k0); const H = H0 ? S * Math.max(1, leaf.length) + (leaf.length ? 8 : 0) : 4;
   const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; for (const g of parts) for (let i = 0; i < g.pos.length; i++) { const k = i % 3; lo[k] = Math.min(lo[k], g.pos[i]); hi[k] = Math.max(hi[k], g.pos[i]); }
   const cv = new OffscreenCanvas(S, H), x = cv.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, H - (leaf.length ? 8 : 4), S, 8);
-  for (const g of parts) { const at = v; for (let i = 0; i < g.pos.length / 3; i++, v++) { if (i % 20000 === 0) await breathe(); for (let k = 0; k < 3; k++) { P[v * 4 + k] = Math.round(((g.pos[i * 3 + k] - lo[k]) / (hi[k] - lo[k] || 1)) * 65535); N[v * 4 + k] = Math.round(Math.max(-1, Math.min(1, g.nor[i * 3 + k])) * 127); C[v * 4 + k] = srgb(g.col[i * 3 + k]); } C[v * 4 + 3] = 255; if (g.tex) { U[v * 2] = g.uv[i * 2]; U[v * 2 + 1] = (tall + g.uv[i * 2 + 1] * S) / H; } else { U[v * 2] = 0.5; U[v * 2 + 1] = 1 - 3 / H; } }
+  for (const g of parts) { const at = v; for (let i = 0; i < g.pos.length / 3; i++, v++) { if (i % 20000 === 0) await breathe(); for (let k = 0; k < 3; k++) { P[v * 4 + k] = Math.round(((g.pos[i * 3 + k] - lo[k]) / (hi[k] - lo[k] || 1)) * 65535); N[v * 4 + k] = Math.round(Math.max(-1, Math.min(1, g.nor[i * 3 + k])) * 127); C[v * 4 + k] = srgb(g.col[i * 3 + k]); } C[v * 4 + 3] = g.tex ? 255 : 0; if (g.tex) { U[v * 2] = g.uv[i * 2]; U[v * 2 + 1] = (tall + g.uv[i * 2 + 1] * S) / H; } else { U[v * 2] = 0.5; U[v * 2 + 1] = 1 - 3 / H; } }
     for (const a of g.idx) I[w++] = a + at; if (g.tex) { const one = new OffscreenCanvas(g.tex.size, g.tex.size); one.getContext('2d').putImageData(new ImageData(g.tex.rgba, g.tex.size, g.tex.size), 0, 0); x.drawImage(one, 0, tall, S, S); tall += S; } }
   const b64 = async (b) => { const u = await new Promise((ok, no) => { const f = new FileReader(); f.onload = () => ok(f.result); f.onerror = no; f.readAsDataURL(b); }); return u.slice(u.indexOf(',') + 1); };
   return { lo, hi, rough: +(parts.reduce((a, g) => a + g.rough, 0) / parts.length).toFixed(2), cut: leaf.length > 0, p: await b64(new Blob([P])), n: await b64(new Blob([N])), c: await b64(new Blob([C])), u: await b64(new Blob([U])), i: await b64(new Blob([I])), map: await b64(await cv.convertToBlob({ type: 'image/png' })) };
@@ -171,7 +175,7 @@ export async function page(src, name, parts) {
 
 // ---- the button and its list
 export async function make(kind) {
-  const L = window.LIBPLAY, H = L.H ?? L, name = (document.querySelector('#lpbar .ttl')?.textContent || L.name || 'Piece').replace(/\s+/g, ' ').trim(), root = L.object ?? L.inst?.group ?? L.field?.group ?? H.group ?? L.group;
+  const L = window.LIBPLAY, H = L.H ?? L, name = (document.querySelector('#lpbar .ttl')?.textContent || L.name || 'Piece').replace(/\s+/g, ' ').replace(/ bundle$/i, '').trim(), root = L.object ?? L.inst?.group ?? L.field?.group ?? H.group ?? L.group;
   if (!root) throw new Error('nothing stands on the stage yet'); 
   const same = () => { const o = []; (L.object ?? L.inst?.group ?? L.field?.group ?? H.group ?? L.group)?.traverse((q) => { if (q.isMesh) o.push(q.geometry.uuid); }); return o.join(); }, was = same(); let parts = await bake({ renderer: H.renderer, camera: H.camera, root }), blob; if (same() !== was) throw new Error('it changed on the way, try again'); if ((kind === 'ply' || kind === 'stl') && parts.some((g) => g.leaf)) { const all = parts.filter((g) => g.leaf).reduce((s, g) => s + g.idx.length, 0), out = []; for (const g of parts) out.push(g.leaf ? await cutLeaves(g, Math.max(20000, Math.floor((1.6e6 * g.idx.length) / all))) : g); out.size = parts.size; parts = out; }
   if (kind === 'html') { const s = await sourceOf(); blob = await page(s, name, parts); } else blob = await { glb, usdz, ply, obj, stl }[kind](parts, name);
